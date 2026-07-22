@@ -71,8 +71,6 @@ const searchResultsContainer = document.getElementById("search-results-container
 
 const btnToday = document.getElementById("btn-today");
 const btnExport = document.getElementById("btn-export");
-const btnImport = document.getElementById("btn-import");
-const importFileInput = document.getElementById("import-file-input");
 
 // Utility: Debounce function for input handlers
 function debounce(fn, delay = 200) {
@@ -194,8 +192,6 @@ function setupEventListeners() {
   }
 
   btnExport.addEventListener("click", exportEvents);
-  btnImport.addEventListener("click", () => importFileInput.click());
-  importFileInput.addEventListener("change", importEvents);
 
   // Auto-sync cross-device (Desktop <-> Mobile) on tab focus or visibility change
   document.addEventListener("visibilitychange", () => {
@@ -854,28 +850,6 @@ function exportEvents() {
   downloadAnchor.remove();
 }
 
-// Import Events JSON File
-function importEvents(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = function(evt) {
-    try {
-      const parsed = JSON.parse(evt.target.result);
-      if (typeof parsed === 'object' && !Array.isArray(parsed)) {
-        events = parsed;
-        saveState();
-        renderCalendar();
-        alert("All event details imported successfully into JSON store!");
-      } else {
-        alert("Invalid JSON format for events.");
-      }
-    } catch (err) {
-      alert("Error parsing JSON file: " + err.message);
-    }
-  };
-  reader.readAsText(file);
 }
 
 // Helpers & Utilities
