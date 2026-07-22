@@ -165,39 +165,93 @@ function setupEventListeners() {
   btnExport.addEventListener("click", exportEvents);
   btnImport.addEventListener("click", () => importFileInput.click());
   importFileInput.addEventListener("change", importEvents);
+
+  // Auto-sync cross-device (Desktop <-> Mobile) on tab focus or visibility change
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      syncWithGitHub(false);
+    }
+  });
+  window.addEventListener("focus", () => syncWithGitHub(false));
+
+  // Periodic Cloud Auto-Polling every 30 seconds
+  setInterval(() => {
+    if (document.visibilityState === "visible") {
+      syncWithGitHub(false);
+    }
+  }, 30000);
 }
 
-// Load Events from events.json or fallback to localStorage
+// Load Events from events.json or GitHub Cloud with multi-tier sync for Mobile & Desktop
 async function loadEventsFromJSON() {
   if (jsonBadge) {
-    jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Loading JSON...`;
+    jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Syncing...`;
   }
   let loaded = false;
+  let fetchedEvents = null;
+  const ghRepo = localStorage.getItem("gh_repo_name") || "ahmadzabilalbar/cal";
+  const ghToken = localStorage.getItem("gh_pat_token");
 
-  // Check if running directly from file system (file://)
-  if (window.location.protocol === 'file:') {
-    console.info("Running via file:// protocol. Direct fetch is restricted by browser CORS policy. Using local storage fallback. Access via http://localhost/cal/ for server fetch.");
-  } else {
+  // Strategy 1: GitHub REST API (if PAT Token configured)
+  if (ghToken && ghRepo) {
     try {
-      const response = await fetch("events.json?" + Date.now());
-      if (response.ok) {
-        const data = await response.json();
-        if (data && typeof data === "object" && !Array.isArray(data)) {
-          events = data;
-          localStorage.setItem("calendar_2026_events", JSON.stringify(events));
-          loaded = true;
-          if (jsonBadge) {
-            jsonBadge.innerHTML = `<i class="fa-solid fa-check"></i> JSON Loaded`;
-            jsonBadge.title = "Loaded from events.json via HTTP server";
-          }
+      const apiRes = await fetch(`https://api.github.com/repos/${ghRepo}/contents/events.json?t=${Date.now()}`, {
+        headers: { "Authorization": `Bearer ${ghToken}` }
+      });
+      if (apiRes.ok) {
+        const fileData = await apiRes.json();
+        const contentStr = decodeURIComponent(escape(atob(fileData.content.replace(/\s/g, ''))));
+        fetchedEvents = JSON.parse(contentStr);
+        loaded = true;
+        if (jsonBadge) {
+          jsonBadge.innerHTML = `<i class="fa-brands fa-github"></i> Cloud Synced (GH API)`;
+          jsonBadge.title = `Synced from ${ghRepo} via GitHub API`;
         }
       }
-    } catch (err) {
-      console.warn("Could not fetch events.json directly, checking fallback", err);
+    } catch (e) {
+      console.warn("GitHub API fetch failed, trying fallbacks", e);
     }
   }
 
-  if (!loaded) {
+  // Strategy 2: GitHub Raw URL (Enables Mobile to read Desktop events without PAT token!)
+  if (!loaded && ghRepo) {
+    try {
+      const rawRes = await fetch(`https://raw.githubusercontent.com/${ghRepo}/main/events.json?t=${Date.now()}`);
+      if (rawRes.ok) {
+        fetchedEvents = await rawRes.json();
+        loaded = true;
+        if (jsonBadge) {
+          jsonBadge.innerHTML = `<i class="fa-brands fa-github"></i> Cloud Synced (GitHub)`;
+          jsonBadge.title = `Synced live from https://raw.githubusercontent.com/${ghRepo}/main/events.json`;
+        }
+      }
+    } catch (e) {
+      console.warn("GitHub raw fetch failed, trying local fallback", e);
+    }
+  }
+
+  // Strategy 3: Relative HTTP Path (Local web server / GitHub Pages relative)
+  if (!loaded && window.location.protocol !== 'file:') {
+    try {
+      const response = await fetch("events.json?" + Date.now());
+      if (response.ok) {
+        fetchedEvents = await response.json();
+        loaded = true;
+        if (jsonBadge) {
+          jsonBadge.innerHTML = `<i class="fa-solid fa-check"></i> JSON Loaded`;
+          jsonBadge.title = "Loaded from events.json via local web server";
+        }
+      }
+    } catch (err) {
+      console.warn("Could not fetch relative events.json", err);
+    }
+  }
+
+  if (loaded && fetchedEvents && typeof fetchedEvents === "object" && !Array.isArray(fetchedEvents)) {
+    events = fetchedEvents;
+    localStorage.setItem("calendar_2026_events", JSON.stringify(events));
+  } else {
+    // Strategy 4: Local Storage Fallback
     const savedEvents = localStorage.getItem("calendar_2026_events");
     if (savedEvents) {
       try {
