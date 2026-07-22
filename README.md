@@ -1,17 +1,18 @@
-# 📅 2026 Calendar & Event Planner
+# 📅 2026 Malaysia & Kedah Calendar & Event Planner
 
-A modern, fluid, interactive standalone web application for tracking dates, holidays, and events throughout 2026. Built with modern glassmorphism UI principles, CSS variables, dark/light theme switching, and client-side data persistence.
+A modern, fluid, interactive standalone web application for tracking dates, holidays, and events throughout 2026 in Malaysia (Kedah State). Built with modern glassmorphism UI principles, CSS variables, dark/light theme switching, and client-side data persistence.
 
 ---
 
 ## ✨ Features
 
 - **Fluid Grid Layout**: Automatically scales across mobile, tablet, and desktop screens using responsive CSS grid layouts.
+- **Kedah Workweek & Weekend Structure**: Week starts on **Sunday**, with **Friday and Saturday** highlighted as official weekend days.
 - **Glassmorphic Aesthetic**: Designed with modern typography (Google Fonts *Outfit* & *Inter*), glowing gradient accents, and dark/light mode toggling.
 - **Interactive Event Management**:
   - Click on any day to open a side drawer to view, add, or delete events.
   - Automatically highlights days with events (glowing blue dots) and holidays (amber badges).
-- **2026 Pre-loaded Holidays**: Displays major international & national holidays throughout the year.
+- **2026 Malaysian & Kedah Holidays**: Pre-loaded with official 2026 Malaysian National public holidays and Kedah State holidays (Israk dan Mikraj, Hari Thaipusam, Awal Ramadan, Hari Keputeraan Sultan Kedah, Hari Raya Qurban 2nd day, etc.).
 - **Persistent Data**: Stores all created events in the browser using `localStorage`.
 - **Global Search**: Search holidays and custom events instantly. Selecting a search result scrolls directly to that date card.
 - **Backup Export & Import**: Easily backup your calendar data to a `.json` file or restore it from an existing backup.

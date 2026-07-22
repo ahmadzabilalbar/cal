@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Premium 2026 Calendar & Planner</title>
-  <meta name="description" content="A beautiful, interactive, and responsive 2026 calendar and event planner with glassmorphic design and dark mode.">
+  <title>2026 Malaysia & Kedah Calendar & Planner</title>
+  <meta name="description" content="A beautiful, interactive, and responsive 2026 calendar and event planner featuring Malaysian National and Kedah State public holidays.">
   
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -820,8 +820,8 @@
           <i class="fa-regular fa-calendar-days"></i>
         </div>
         <div class="brand-title">
-          <h1 id="calendar-header-title">2026 Planner</h1>
-          <p>Elegant & Interactive Fluid Calendar</p>
+          <h1 id="calendar-header-title">2026 Malaysia & Kedah Calendar</h1>
+          <p>Malaysian Public & Kedah State Holidays Calendar</p>
         </div>
       </div>
       <div class="controls-section">
@@ -856,7 +856,7 @@
         </div>
         <div class="stat-info">
           <h3>2026 Holidays</h3>
-          <p id="stat-total-holidays">15 Holidays Listed</p>
+          <p id="stat-total-holidays">19 Holidays Listed (Kedah & National)</p>
         </div>
       </div>
       <div class="stat-card">
@@ -949,22 +949,27 @@
     ];
     const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-    // Standard Holidays for 2026 (Pre-defined)
+    // Official Malaysian National & Kedah State Public Holidays for 2026
     const HOLIDAYS = {
-      "2026-01-01": "New Year's Day",
-      "2026-02-14": "Valentine's Day",
-      "2026-03-17": "St. Patrick's Day",
-      "2026-04-03": "Good Friday",
-      "2026-04-05": "Easter Sunday",
-      "2026-05-01": "International Workers' Day",
-      "2026-05-10": "Mother's Day",
-      "2026-06-21": "Father's Day",
-      "2026-07-04": "Independence Day",
-      "2026-10-31": "Halloween",
-      "2026-11-26": "Thanksgiving Day",
-      "2026-12-24": "Christmas Eve",
-      "2026-12-25": "Christmas Day",
-      "2026-12-31": "New Year's Eve"
+      "2026-01-17": "Israk dan Mikraj",
+      "2026-02-01": "Hari Thaipusam",
+      "2026-02-17": "Tahun Baru Cina",
+      "2026-02-18": "Tahun Baru Cina (Hari Kedua)",
+      "2026-02-19": "Awal Ramadan",
+      "2026-03-21": "Hari Raya Puasa (Aidilfitri)",
+      "2026-03-22": "Hari Raya Puasa (Hari Kedua)",
+      "2026-05-01": "Hari Pekerja",
+      "2026-05-27": "Hari Raya Qurban (Aidiladha)",
+      "2026-05-28": "Hari Raya Qurban (Hari Kedua)",
+      "2026-05-31": "Hari Wesak",
+      "2026-06-01": "Hari Keputeraan YDPA",
+      "2026-06-17": "Awal Muharram (Maal Hijrah)",
+      "2026-06-21": "Hari Keputeraan Sultan Kedah",
+      "2026-08-25": "Maulidur Rasul",
+      "2026-08-31": "Hari Kebangsaan",
+      "2026-09-16": "Hari Malaysia",
+      "2026-11-08": "Hari Deepavali",
+      "2026-12-25": "Hari Krismas"
     };
 
     // State Variables
@@ -1024,7 +1029,7 @@
       const now = new Date();
       const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
       statCurrentDate.textContent = now.toLocaleDateString('en-US', options);
-      statTotalHolidays.textContent = `${Object.keys(HOLIDAYS).length} Holidays Listed`;
+      statTotalHolidays.textContent = `${Object.keys(HOLIDAYS).length} Kedah & National Holidays`;
 
       // Event Listeners
       themeToggle.addEventListener("click", toggleTheme);
@@ -1104,7 +1109,8 @@
         WEEKDAY_NAMES.forEach((dayName, index) => {
           const label = document.createElement("div");
           label.className = "weekday-label";
-          if (index === 0 || index === 6) {
+          // Kedah Weekend: Friday (5) and Saturday (6)
+          if (index === 5 || index === 6) {
             label.classList.add("weekend");
           }
           label.textContent = dayName[0]; // just show first letter e.g. S, M, T
@@ -1135,8 +1141,8 @@
           dayCell.textContent = d;
           dayCell.setAttribute("data-date", dateKey);
 
-          // Style weekend
-          if (weekdayOfDate === 0 || weekdayOfDate === 6) {
+          // Style weekend (Kedah: Friday = 5, Saturday = 6)
+          if (weekdayOfDate === 5 || weekdayOfDate === 6) {
             dayCell.classList.add("weekend");
           }
 
