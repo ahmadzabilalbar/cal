@@ -678,6 +678,25 @@ header {
   align-items: center;
   gap: 0.4rem;
   transition: all 0.3s ease;
+  cursor: pointer;
+}
+.json-badge:hover {
+  transform: translateY(-1px);
+}
+.json-badge.badge-error {
+  background: rgba(239, 68, 68, 0.15) !important;
+  color: #f87171 !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+}
+.json-badge.badge-warning {
+  background: rgba(245, 158, 11, 0.15) !important;
+  color: #fbbf24 !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+}
+.json-badge.badge-success {
+  background: rgba(16, 185, 129, 0.15) !important;
+  color: #34d399 !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
 }
 
 /* Modal for Event Search / Global list */
@@ -848,4 +867,63 @@ header {
     width: 100%;
     right: -100%;
   }
+}
+
+/* Category Management UI */
+.color-swatches .swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-block;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  border: 2px solid transparent;
+}
+.color-swatches .swatch:hover {
+  transform: scale(1.25);
+}
+.color-swatches .swatch.selected {
+  border-color: var(--text-main);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.4);
+}
+
+.category-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  gap: 0.5rem;
+  transition: border-color 0.2s ease;
+}
+.category-item-row:hover {
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.cat-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.cat-action-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.85rem;
+  border-radius: 4px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.cat-action-btn:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.1);
+}
+.cat-action-btn.delete-cat-btn:hover {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.15);
 }

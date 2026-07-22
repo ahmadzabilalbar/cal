@@ -38,6 +38,15 @@ const HOLIDAYS = {
 let events = {}; // Key: "YYYY-MM-DD", Value: [{ id: "", title: "", time: "" }]
 let selectedDateStr = ""; // Currently active date string for the drawer
 
+// Category Management State
+let categories = [
+  { id: "cat_meeting", name: "Meeting", color: "#818cf8" },
+  { id: "cat_work", name: "Work", color: "#60a5fa" },
+  { id: "cat_personal", name: "Personal", color: "#34d399" },
+  { id: "cat_important", name: "Important", color: "#f87171" },
+  { id: "cat_task", name: "Task", color: "#fbbf24" }
+];
+
 // Cached DOM Elements
 const yearGridContainer = document.getElementById("year-grid-container");
 const drawerOverlay = document.getElementById("drawer-overlay");
@@ -113,6 +122,9 @@ async function init() {
   if (ghRepoInput) ghRepoInput.value = savedRepo;
   if (ghTokenInput) ghTokenInput.value = savedToken;
 
+  // Load event categories
+  loadCategories();
+
   // Async load event details from JSON
   await loadEventsFromJSON();
 
@@ -166,6 +178,7 @@ function setupEventListeners() {
 
   btnSyncGithub.addEventListener("click", () => syncWithGitHub(true));
   btnGithubConfig.addEventListener("click", openGitHubModal);
+  if (jsonBadge) jsonBadge.addEventListener("click", openGitHubModal);
   githubModalCloseBtn.addEventListener("click", closeGitHubModal);
   githubModalOverlay.addEventListener("click", (e) => {
     if (e.target === githubModalOverlay) closeGitHubModal();
@@ -193,6 +206,53 @@ function setupEventListeners() {
 
   btnExport.addEventListener("click", exportEvents);
 
+  // Category Management Listeners
+  const btnManageCategories = document.getElementById("btn-manage-categories");
+  const btnOpenCategoryMgr = document.getElementById("btn-open-category-mgr");
+  const categoryModalOverlay = document.getElementById("category-modal-overlay");
+  const categoryModalCloseBtn = document.getElementById("category-modal-close-btn");
+  const addCategoryForm = document.getElementById("add-category-form");
+  const newCategoryColorInput = document.getElementById("new-category-color");
+
+  if (btnManageCategories) btnManageCategories.addEventListener("click", openCategoryModal);
+  if (btnOpenCategoryMgr) btnOpenCategoryMgr.addEventListener("click", openCategoryModal);
+  if (categoryModalCloseBtn) categoryModalCloseBtn.addEventListener("click", closeCategoryModal);
+  if (categoryModalOverlay) {
+    categoryModalOverlay.addEventListener("click", (e) => {
+      if (e.target === categoryModalOverlay) closeCategoryModal();
+    });
+  }
+
+  if (addCategoryForm) {
+    addCategoryForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById("new-category-name");
+      if (!nameInput) return;
+      const name = nameInput.value.trim();
+      const color = newCategoryColorInput ? newCategoryColorInput.value : "#6366f1";
+      if (name) {
+        addCategory(name, color);
+        nameInput.value = "";
+      }
+    });
+  }
+
+  // Quick Color Swatch Pickers
+  const swatchContainer = document.getElementById("color-swatches");
+  if (swatchContainer) {
+    swatchContainer.addEventListener("click", (e) => {
+      const swatch = e.target.closest(".swatch");
+      if (swatch) {
+        const hex = swatch.getAttribute("data-color");
+        if (hex && newCategoryColorInput) {
+          newCategoryColorInput.value = hex;
+          swatchContainer.querySelectorAll(".swatch").forEach(s => s.classList.remove("selected"));
+          swatch.classList.add("selected");
+        }
+      }
+    });
+  }
+
   // Auto-sync cross-device (Desktop <-> Mobile) on tab focus or visibility change
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
@@ -209,13 +269,72 @@ function setupEventListeners() {
   }, 30000);
 }
 
-// Load Events from events.json or GitHub Cloud with multi-tier sync for Mobile & Desktop
+// Helper: Smart two-way merge of local events and remote events
+function mergeEvents(localEvents = {}, remoteEvents = {}, deletedIds = []) {
+  const merged = { ...localEvents };
+  const deletedSet = new Set(deletedIds);
+
+  if (!remoteEvents || typeof remoteEvents !== "object" || Array.isArray(remoteEvents)) {
+    return merged;
+  }
+
+  Object.keys(remoteEvents).forEach(dateKey => {
+    const remoteList = remoteEvents[dateKey];
+    if (!Array.isArray(remoteList)) return;
+
+    if (!merged[dateKey]) {
+      merged[dateKey] = [];
+    }
+
+    const existingIds = new Set(merged[dateKey].map(e => e.id).filter(Boolean));
+    const existingTitles = new Set(merged[dateKey].map(e => `${e.title}_${e.time}`));
+
+    remoteList.forEach(rItem => {
+      // Skip if event was explicitly deleted locally
+      if (rItem.id && deletedSet.has(rItem.id)) return;
+
+      // Check if already present by ID or title+time
+      const isPresentById = rItem.id && existingIds.has(rItem.id);
+      const isPresentBySignature = !rItem.id && existingTitles.has(`${rItem.title}_${rItem.time}`);
+
+      if (!isPresentById && !isPresentBySignature) {
+        merged[dateKey].push(rItem);
+        if (rItem.id) existingIds.add(rItem.id);
+      }
+    });
+
+    if (merged[dateKey].length === 0) {
+      delete merged[dateKey];
+    }
+  });
+
+  return merged;
+}
+
+// Load Events from LocalStorage first, then merge with events.json / GitHub Cloud
 async function loadEventsFromJSON() {
   if (jsonBadge) {
     jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Syncing...`;
   }
-  let loaded = false;
+
+  // 1. Always load existing LocalStorage state first so local edits are never lost
+  let localEvents = {};
+  const savedEventsStr = localStorage.getItem("calendar_2026_events");
+  if (savedEventsStr) {
+    try {
+      localEvents = JSON.parse(savedEventsStr);
+    } catch (e) {
+      console.error("Failed to parse local events JSON", e);
+    }
+  }
+
+  let deletedIds = [];
+  try {
+    deletedIds = JSON.parse(localStorage.getItem("calendar_2026_deleted_ids") || "[]");
+  } catch (e) {}
+
   let fetchedEvents = null;
+  let loadedRemote = false;
   const ghRepo = localStorage.getItem("gh_repo_name") || "ahmadzabilalbar/cal";
   const ghToken = localStorage.getItem("gh_pat_token");
 
@@ -229,7 +348,7 @@ async function loadEventsFromJSON() {
         const fileData = await apiRes.json();
         const contentStr = decodeURIComponent(escape(atob(fileData.content.replace(/\s/g, ''))));
         fetchedEvents = JSON.parse(contentStr);
-        loaded = true;
+        loadedRemote = true;
         if (jsonBadge) {
           jsonBadge.innerHTML = `<i class="fa-brands fa-github"></i> Cloud Synced (GH API)`;
           jsonBadge.title = `Synced from ${ghRepo} via GitHub API`;
@@ -241,12 +360,12 @@ async function loadEventsFromJSON() {
   }
 
   // Strategy 2: GitHub Raw URL (Enables Mobile to read Desktop events without PAT token!)
-  if (!loaded && ghRepo) {
+  if (!loadedRemote && ghRepo) {
     try {
       const rawRes = await fetch(`https://raw.githubusercontent.com/${ghRepo}/main/events.json?t=${Date.now()}`);
       if (rawRes.ok) {
         fetchedEvents = await rawRes.json();
-        loaded = true;
+        loadedRemote = true;
         if (jsonBadge) {
           jsonBadge.innerHTML = `<i class="fa-brands fa-github"></i> Cloud Synced (GitHub)`;
           jsonBadge.title = `Synced live from https://raw.githubusercontent.com/${ghRepo}/main/events.json`;
@@ -258,12 +377,12 @@ async function loadEventsFromJSON() {
   }
 
   // Strategy 3: Relative HTTP Path (Local web server / GitHub Pages relative)
-  if (!loaded && window.location.protocol !== 'file:') {
+  if (!loadedRemote && window.location.protocol !== 'file:') {
     try {
       const response = await fetch("events.json?" + Date.now());
       if (response.ok) {
         fetchedEvents = await response.json();
-        loaded = true;
+        loadedRemote = true;
         if (jsonBadge) {
           jsonBadge.innerHTML = `<i class="fa-solid fa-check"></i> JSON Loaded`;
           jsonBadge.title = "Loaded from events.json via local web server";
@@ -274,55 +393,53 @@ async function loadEventsFromJSON() {
     }
   }
 
-  if (loaded && fetchedEvents && typeof fetchedEvents === "object" && !Array.isArray(fetchedEvents)) {
-    events = fetchedEvents;
-    localStorage.setItem("calendar_2026_events", JSON.stringify(events));
-  } else {
-    // Strategy 4: Local Storage Fallback
-    const savedEvents = localStorage.getItem("calendar_2026_events");
-    if (savedEvents) {
-      try {
-        events = JSON.parse(savedEvents);
-        if (jsonBadge) {
-          jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Active (Local)`;
-          jsonBadge.title = "Running from localStorage";
-        }
-      } catch (e) {
-        console.error("Failed to parse events JSON", e);
-        events = {};
-      }
-    } else {
-      // Default sample events when no local storage exists yet
-      events = {
-        "2026-07-22": [
-          {
-            "id": "evt_1721635200000_init1",
-            "title": "Kedah Digital Economy Briefing",
-            "time": "10:00",
-            "category": "Meeting",
-            "description": "Briefing on smart state initiative and technology adoption in Kedah.",
-            "priority": "High",
-            "created_at": "2026-07-22T08:00:00Z"
-          }
-        ],
-        "2026-08-31": [
-          {
-            "id": "evt_1725062400000_init2",
-            "title": "National Day Community Parade",
-            "time": "08:00",
-            "category": "Important",
-            "description": "Hari Kebangsaan celebrations and local community gathering.",
-            "priority": "Medium",
-            "created_at": "2026-07-22T08:00:00Z"
-          }
-        ]
-      };
-      localStorage.setItem("calendar_2026_events", JSON.stringify(events));
-      if (jsonBadge) {
-        jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Ready (Local)`;
-        jsonBadge.title = "Initialized default events locally";
-      }
+  // 2. Perform Smart Two-Way Merge between local events and remote events
+  if (loadedRemote && fetchedEvents && typeof fetchedEvents === "object" && !Array.isArray(fetchedEvents)) {
+    events = mergeEvents(localEvents, fetchedEvents, deletedIds);
+  } else if (Object.keys(localEvents).length > 0) {
+    events = localEvents;
+    if (jsonBadge) {
+      jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Active (Local)`;
+      jsonBadge.title = "Running from localStorage";
     }
+  } else {
+    // Strategy 4: Initialize Default sample events only if local & remote are empty
+    events = {
+      "2026-07-22": [
+        {
+          "id": "evt_1721635200000_init1",
+          "title": "Kedah Digital Economy Briefing",
+          "time": "10:00",
+          "category": "Meeting",
+          "description": "Briefing on smart state initiative and technology adoption in Kedah.",
+          "priority": "High",
+          "created_at": "2026-07-22T08:00:00Z"
+        }
+      ],
+      "2026-08-31": [
+        {
+          "id": "evt_1725062400000_init2",
+          "title": "National Day Community Parade",
+          "time": "08:00",
+          "category": "Important",
+          "description": "Hari Kebangsaan celebrations and local community gathering.",
+          "priority": "Medium",
+          "created_at": "2026-07-22T08:00:00Z"
+        }
+      ]
+    };
+    if (jsonBadge) {
+      jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Ready (Local)`;
+      jsonBadge.title = "Initialized default events locally";
+    }
+  }
+
+  // Save merged result back to localStorage
+  localStorage.setItem("calendar_2026_events", JSON.stringify(events));
+
+  // If drawer is currently open, refresh drawer content
+  if (eventDrawer && eventDrawer.classList.contains("active") && selectedDateStr) {
+    renderDrawerEvents();
   }
 }
 
@@ -583,10 +700,29 @@ function handleAddEvent(e) {
 function deleteEvent(eventId) {
   if (!events[selectedDateStr]) return;
 
+  const targetEvt = events[selectedDateStr].find(item => item.id === eventId);
+  const eventTitle = targetEvt ? targetEvt.title : "this event";
+
+  // Require explicit confirmation before deleting event
+  if (!confirm(`Are you sure you want to delete "${eventTitle}"?`)) {
+    return;
+  }
+
   events[selectedDateStr] = events[selectedDateStr].filter(item => item.id !== eventId);
   
   if (events[selectedDateStr].length === 0) {
     delete events[selectedDateStr];
+  }
+
+  // Record deletion tombstone to prevent deleted events from reappearing during cloud sync
+  try {
+    const deletedList = JSON.parse(localStorage.getItem("calendar_2026_deleted_ids") || "[]");
+    if (!deletedList.includes(eventId)) {
+      deletedList.push(eventId);
+      localStorage.setItem("calendar_2026_deleted_ids", JSON.stringify(deletedList));
+    }
+  } catch (e) {
+    console.warn("Could not record deleted event ID", e);
   }
 
   saveState();
@@ -697,23 +833,34 @@ async function saveState() {
 
   if (ghToken) {
     if (jsonBadge) {
+      jsonBadge.className = "json-badge";
       jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Committing to GH...`;
     }
     try {
       await pushToGitHubAPI(ghRepo, ghToken, jsonStr);
       if (jsonBadge) {
+        jsonBadge.className = "json-badge badge-success";
         jsonBadge.innerHTML = `<i class="fa-brands fa-github"></i> Pushed to GitHub`;
-        jsonBadge.style.color = "#34d399";
+        jsonBadge.title = `Successfully committed events.json to GitHub (${ghRepo})`;
       }
     } catch (ghErr) {
       console.error("GitHub API commit error:", ghErr);
       if (jsonBadge) {
-        jsonBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> GH Error (Local Saved)`;
+        if (ghErr.message.includes("403") || ghErr.message.includes("Resource not accessible")) {
+          jsonBadge.className = "json-badge badge-error";
+          jsonBadge.innerHTML = `<i class="fa-solid fa-key"></i> 403 Token Error (Click to Fix)`;
+          jsonBadge.title = "403 Forbidden: Token lacks repo write permissions. Click here to open GitHub setup and fix it!";
+        } else {
+          jsonBadge.className = "json-badge badge-warning";
+          jsonBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> GH Sync Error (Local Saved)`;
+          jsonBadge.title = `Sync Error: ${ghErr.message}. Events are safely preserved locally. Click to configure GitHub token.`;
+        }
       }
     }
   } else if (jsonBadge) {
+    jsonBadge.className = "json-badge badge-success";
     jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Saved (Local)`;
-    jsonBadge.style.color = "#34d399";
+    jsonBadge.title = "Events saved locally in browser storage. Click to connect GitHub cloud sync.";
   }
 }
 
@@ -749,8 +896,12 @@ async function pushToGitHubAPI(repo, token, contentStr) {
   });
 
   if (!putRes.ok) {
-    const errData = await putRes.json();
-    throw new Error(errData.message || "Failed to commit to GitHub API");
+    const errData = await putRes.json().catch(() => ({}));
+    const errMsg = errData.message || `HTTP ${putRes.status} Error`;
+    if (putRes.status === 403 || errMsg.includes("Resource not accessible")) {
+      throw new Error(`403 Forbidden: Resource not accessible by personal access token. Token needs 'repo' scope or 'Contents: Read & Write' permission.`);
+    }
+    throw new Error(errMsg);
   }
 }
 
@@ -871,6 +1022,219 @@ function formatTime(timeStr) {
   h = h % 12;
   h = h ? h : 12;
   return `${h}:${mStr} ${ampm}`;
+}
+
+// Category CRUD & Management Logic
+function loadCategories() {
+  const saved = localStorage.getItem("calendar_2026_categories");
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        categories = parsed;
+      }
+    } catch (e) {
+      console.warn("Failed to parse stored categories", e);
+    }
+  }
+  applyCategoryStyles();
+  renderCategoryDropdown();
+}
+
+function saveCategories() {
+  localStorage.setItem("calendar_2026_categories", JSON.stringify(categories));
+  applyCategoryStyles();
+  renderCategoryDropdown();
+  renderCategoryManagerList();
+}
+
+function hexToRgba(hex, opacity = 0.2) {
+  let c = (hex || "#6366f1").replace("#", "");
+  if (c.length === 3) {
+    c = c.split("").map(char => char + char).join("");
+  }
+  const num = parseInt(c, 16);
+  if (isNaN(num)) return `rgba(99, 102, 241, ${opacity})`;
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
+
+function applyCategoryStyles() {
+  let styleEl = document.getElementById("dynamic-category-styles");
+  if (!styleEl) {
+    styleEl = document.createElement("style");
+    styleEl.id = "dynamic-category-styles";
+    document.head.appendChild(styleEl);
+  }
+
+  let css = "";
+  categories.forEach(cat => {
+    const hex = cat.color || "#6366f1";
+    const className = "cat-" + cat.name.replace(/\s+/g, "_");
+    css += `
+      .${className} {
+        background: ${hexToRgba(hex, 0.2)} !important;
+        color: ${hex} !important;
+      }
+    `;
+  });
+
+  styleEl.textContent = css;
+}
+
+function renderCategoryDropdown() {
+  if (!eventCategoryInput) return;
+  const currentVal = eventCategoryInput.value;
+  eventCategoryInput.innerHTML = "";
+  categories.forEach(cat => {
+    const opt = document.createElement("option");
+    opt.value = cat.name;
+    opt.textContent = cat.name;
+    eventCategoryInput.appendChild(opt);
+  });
+  if (currentVal && categories.some(c => c.name === currentVal)) {
+    eventCategoryInput.value = currentVal;
+  }
+}
+
+function openCategoryModal() {
+  renderCategoryManagerList();
+  const categoryModalOverlay = document.getElementById("category-modal-overlay");
+  if (categoryModalOverlay) categoryModalOverlay.classList.add("active");
+}
+
+function closeCategoryModal() {
+  const categoryModalOverlay = document.getElementById("category-modal-overlay");
+  if (categoryModalOverlay) categoryModalOverlay.classList.remove("active");
+}
+
+function renderCategoryManagerList() {
+  const container = document.getElementById("category-list-container");
+  if (!container) return;
+
+  if (categories.length === 0) {
+    container.innerHTML = `<div style="font-size:0.8rem; color:var(--text-muted); text-align:center; padding:1rem;">No categories available.</div>`;
+    return;
+  }
+
+  container.innerHTML = "";
+  const fragment = document.createDocumentFragment();
+
+  categories.forEach(cat => {
+    const row = document.createElement("div");
+    row.className = "category-item-row";
+    row.setAttribute("data-id", cat.id);
+
+    const safeClassName = 'cat-' + cat.name.replace(/\s+/g, '_');
+
+    row.innerHTML = `
+      <div style="display:flex; align-items:center; gap:0.6rem; flex-grow:1; overflow:hidden;">
+        <span class="cat-dot" style="background:${cat.color}; flex-shrink:0;"></span>
+        <span class="cat-name" style="font-size:0.85rem; font-weight:500; color:var(--text-main); text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${escapeHTML(cat.name)}</span>
+        <span class="cat-badge ${safeClassName}" style="font-size:0.65rem; flex-shrink:0;">Badge</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:0.25rem; flex-shrink:0;">
+        <button class="cat-action-btn edit-cat-btn" title="Edit Category"><i class="fa-solid fa-pen-to-square"></i></button>
+        <button class="cat-action-btn delete-cat-btn" title="Delete Category"><i class="fa-solid fa-trash-can"></i></button>
+      </div>
+    `;
+
+    row.querySelector(".edit-cat-btn").addEventListener("click", () => startEditCategory(row, cat));
+    row.querySelector(".delete-cat-btn").addEventListener("click", () => deleteCategory(cat.id));
+
+    fragment.appendChild(row);
+  });
+
+  container.appendChild(fragment);
+}
+
+function startEditCategory(rowEl, cat) {
+  rowEl.innerHTML = `
+    <div style="display:flex; align-items:center; gap:0.4rem; flex-grow:1;">
+      <input type="color" class="edit-cat-color" value="${cat.color}" style="width:30px; height:30px; border:none; background:none; cursor:pointer; padding:0; border-radius:4px; flex-shrink:0;">
+      <input type="text" class="form-input edit-cat-name" value="${escapeHTML(cat.name)}" style="padding:0.3rem 0.5rem; font-size:0.8rem; flex-grow:1;">
+    </div>
+    <div style="display:flex; align-items:center; gap:0.25rem; flex-shrink:0;">
+      <button class="btn btn-primary save-cat-btn" style="padding:0.25rem 0.55rem; font-size:0.75rem;"><i class="fa-solid fa-check"></i></button>
+      <button class="btn cancel-cat-btn" style="padding:0.25rem 0.55rem; font-size:0.75rem;"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+  `;
+
+  const nameInput = rowEl.querySelector(".edit-cat-name");
+  nameInput.focus();
+
+  rowEl.querySelector(".save-cat-btn").addEventListener("click", () => {
+    const newName = nameInput.value.trim();
+    const newColor = rowEl.querySelector(".edit-cat-color").value;
+    if (!newName) return;
+    updateCategory(cat.id, newName, newColor);
+  });
+
+  rowEl.querySelector(".cancel-cat-btn").addEventListener("click", () => {
+    renderCategoryManagerList();
+  });
+}
+
+function addCategory(name, color) {
+  const trimmed = name.trim();
+  if (!trimmed) return;
+
+  if (categories.some(c => c.name.toLowerCase() === trimmed.toLowerCase())) {
+    alert(`Category "${trimmed}" already exists.`);
+    return;
+  }
+
+  const newCat = {
+    id: "cat_" + Date.now(),
+    name: trimmed,
+    color: color || "#6366f1"
+  };
+
+  categories.push(newCat);
+  saveCategories();
+}
+
+function updateCategory(id, newName, newColor) {
+  const cat = categories.find(c => c.id === id);
+  if (!cat) return;
+
+  const oldName = cat.name;
+  cat.name = newName.trim();
+  cat.color = newColor;
+
+  if (oldName !== cat.name) {
+    Object.keys(events).forEach(dateKey => {
+      events[dateKey].forEach(evt => {
+        if (evt.category === oldName) {
+          evt.category = cat.name;
+        }
+      });
+    });
+    saveState();
+  }
+
+  saveCategories();
+  renderCalendar();
+  if (eventDrawer && eventDrawer.classList.contains("active")) {
+    renderDrawerEvents();
+  }
+}
+
+function deleteCategory(id) {
+  const cat = categories.find(c => c.id === id);
+  if (!cat) return;
+
+  if (categories.length <= 1) {
+    alert("You must keep at least one category.");
+    return;
+  }
+
+  if (confirm(`Delete category "${cat.name}"?`)) {
+    categories = categories.filter(c => c.id !== id);
+    saveCategories();
+  }
 }
 
 // Run init on DOMContentLoaded

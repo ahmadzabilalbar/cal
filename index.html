@@ -45,6 +45,7 @@
           <input type="text" class="search-input" id="global-search" placeholder="Search events or holidays...">
         </div>
         <div class="action-buttons-group">
+          <button class="btn btn-icon" id="btn-manage-categories" title="Manage Event Categories"><i class="fa-solid fa-tags"></i></button>
           <button class="btn btn-icon" id="btn-sync-github" title="Sync GitHub"><i class="fa-brands fa-github"></i></button>
           <button class="btn btn-icon" id="btn-github-config" title="GitHub Token Setup"><i class="fa-solid fa-key"></i></button>
           <button class="btn btn-icon" id="btn-qr-sync" title="Scan to Pair Mobile 2-Way Auto-Sync"><i class="fa-solid fa-qrcode"></i></button>
@@ -106,13 +107,12 @@
             <input type="time" id="event-time" class="form-input">
           </div>
           <div class="form-group">
-            <label for="event-category">Category</label>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <label for="event-category">Category</label>
+              <button type="button" id="btn-open-category-mgr" style="font-size: 0.7rem; color: var(--accent-color); background: none; border: none; cursor: pointer; text-decoration: underline;"><i class="fa-solid fa-gear"></i> Manage</button>
+            </div>
             <select id="event-category" class="form-input">
-              <option value="Meeting">Meeting</option>
-              <option value="Work">Work</option>
-              <option value="Personal">Personal</option>
-              <option value="Important">Important</option>
-              <option value="Task">Task</option>
+              <!-- Populated dynamically by JS -->
             </select>
           </div>
         </div>
@@ -142,6 +142,51 @@
     </div>
   </div>
 
+  <!-- Category Management Modal -->
+  <div class="modal-overlay" id="category-modal-overlay">
+    <div class="modal" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-tags"></i> Manage Event Categories</h2>
+        <button class="drawer-close" id="category-modal-close-btn">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:1.2rem; padding-top:0.75rem;">
+        <!-- Create Category Form -->
+        <form id="add-category-form" style="display:flex; flex-direction:column; gap:0.6rem; background:rgba(255,255,255,0.03); padding:0.85rem; border-radius:10px; border:1px solid var(--card-border);">
+          <span style="font-size:0.8rem; font-weight:600;"><i class="fa-solid fa-plus-circle" style="color:var(--accent-color);"></i> Add New Category</span>
+          <div style="display:flex; gap:0.5rem; align-items:center;">
+            <input type="text" id="new-category-name" class="form-input" placeholder="Category name (e.g. Health, Travel)" required style="flex-grow:1;">
+            <input type="color" id="new-category-color" value="#6366f1" title="Choose color" style="width:38px; height:38px; border:none; background:none; cursor:pointer; padding:0; border-radius:6px;">
+            <button type="submit" class="btn btn-primary" style="white-space:nowrap;"><i class="fa-solid fa-plus"></i> Add</button>
+          </div>
+          <!-- Preset Palette Swatches -->
+          <div style="display:flex; align-items:center; gap:0.4rem; margin-top:0.2rem;">
+            <span style="font-size:0.7rem; color:var(--text-muted);">Quick Colors:</span>
+            <div class="color-swatches" id="color-swatches" style="display:flex; gap:0.35rem;">
+              <span class="swatch" data-color="#818cf8" style="background:#818cf8;"></span>
+              <span class="swatch" data-color="#60a5fa" style="background:#60a5fa;"></span>
+              <span class="swatch" data-color="#34d399" style="background:#34d399;"></span>
+              <span class="swatch" data-color="#f87171" style="background:#f87171;"></span>
+              <span class="swatch" data-color="#fbbf24" style="background:#fbbf24;"></span>
+              <span class="swatch" data-color="#ec4899" style="background:#ec4899;"></span>
+              <span class="swatch" data-color="#a855f7" style="background:#a855f7;"></span>
+              <span class="swatch" data-color="#fb923c" style="background:#fb923c;"></span>
+            </div>
+          </div>
+        </form>
+
+        <!-- Categories List (Read, Update, Delete) -->
+        <div>
+          <span style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:0.5rem;"><i class="fa-solid fa-list"></i> Existing Categories</span>
+          <div id="category-list-container" style="display:flex; flex-direction:column; gap:0.5rem; max-height:260px; overflow-y:auto; padding-right:4px;">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- GitHub Token Setup Modal -->
   <div class="modal-overlay" id="github-modal-overlay">
     <div class="modal">
@@ -157,10 +202,19 @@
         </p>
         <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2); padding: 0.75rem; border-radius: 8px; font-size: 0.8rem; line-height: 1.4;">
           <i class="fa-solid fa-key" style="color:var(--accent-color); margin-right: 4px;"></i>
-          <strong>Don't have a token yet?</strong><br>
+          <strong>Generate GitHub Token:</strong><br>
           <a href="https://github.com/settings/tokens/new?description=Calendar%20App%20Auto%20Sync&scopes=repo" target="_blank" style="color:var(--accent-color); font-weight: 500; text-decoration: underline;">
-            Click here to generate a GitHub Token (with 'repo' scope) <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            Click here to create a Classic Token (with 'repo' scope checked) <i class="fa-solid fa-arrow-up-right-from-square"></i>
           </a>
+        </div>
+        <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); padding: 0.75rem; border-radius: 8px; font-size: 0.8rem; line-height: 1.4;">
+          <i class="fa-solid fa-shield-cat" style="color:#f87171; margin-right: 4px;"></i>
+          <strong>Fixing HTTP 403 / "Resource not accessible" error:</strong><br>
+          Your token must have write access to your repository:
+          <ul style="margin: 0.3rem 0 0 1.2rem; font-size: 0.75rem; color: var(--text-muted);">
+            <li><strong>Classic Token (ghp_...):</strong> Select the <code>repo</code> scope box when generating.</li>
+            <li><strong>Fine-Grained Token (github_pat_...):</strong> Grant <em>Repository permissions</em> &rarr; <code>Contents: Read and Write</code>.</li>
+          </ul>
         </div>
         <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); padding: 0.75rem; border-radius: 8px; font-size: 0.8rem; line-height: 1.4;">
           <i class="fa-solid fa-mobile-screen-button" style="color:#10b981; margin-right: 4px;"></i>
