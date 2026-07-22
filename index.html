@@ -850,6 +850,8 @@
           <input type="text" class="search-input" id="global-search" placeholder="Search events or holidays...">
         </div>
         <span class="json-badge" id="json-badge" title="Event details saved in JSON format"><i class="fa-solid fa-file-code"></i> JSON Active</span>
+        <button class="btn" id="btn-sync-github" title="Fetch latest events.json from GitHub"><i class="fa-brands fa-github"></i> Sync GitHub</button>
+        <button class="btn" id="btn-github-config" title="Configure GitHub Auto-Sync Token"><i class="fa-solid fa-key"></i> GitHub Token</button>
         <button class="btn" id="btn-export" title="Export events JSON file"><i class="fa-solid fa-file-export"></i> Export JSON</button>
         <button class="btn" id="btn-import" title="Import events JSON file"><i class="fa-solid fa-file-import"></i> Import JSON</button>
         <input type="file" id="import-file-input" style="display:none" accept=".json">
@@ -943,6 +945,34 @@
         </div>
       </div>
     </div>
+  <!-- GitHub Token Setup Modal -->
+  <div class="modal-overlay" id="github-modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2><i class="fa-brands fa-github"></i> GitHub Auto-Sync Setup</h2>
+        <button class="drawer-close" id="github-modal-close-btn">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:1rem; padding-top:0.5rem;">
+        <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.4;">
+          Optional: Provide a GitHub Personal Access Token (PAT) to enable <strong>automatic commit & push</strong> of events directly to <code>events.json</code> in your GitHub repository from the browser!
+        </p>
+        <div class="form-group">
+          <label for="gh-repo-input">GitHub Repository (owner/repo)</label>
+          <input type="text" id="gh-repo-input" class="form-input" placeholder="ahmadzabilalbar/cal" value="ahmadzabilalbar/cal">
+        </div>
+        <div class="form-group">
+          <label for="gh-token-input">GitHub Personal Access Token (PAT)</label>
+          <input type="password" id="gh-token-input" class="form-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+          <span style="font-size:0.72rem; color:var(--text-muted); margin-top:0.25rem;">Token requires <code>repo</code> or <code>contents:write</code> scope. Stored locally in your browser.</span>
+        </div>
+        <div style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:0.5rem;">
+          <button class="btn" id="gh-token-clear-btn" type="button"><i class="fa-solid fa-trash"></i> Clear Token</button>
+          <button class="btn btn-primary" id="gh-token-save-btn" type="button"><i class="fa-solid fa-save"></i> Save Settings</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Script logic -->
@@ -998,6 +1028,14 @@
     const eventCategoryInput = document.getElementById("event-category");
     const eventDescriptionInput = document.getElementById("event-description");
     const jsonBadge = document.getElementById("json-badge");
+    const btnSyncGithub = document.getElementById("btn-sync-github");
+    const btnGithubConfig = document.getElementById("btn-github-config");
+    const githubModalOverlay = document.getElementById("github-modal-overlay");
+    const githubModalCloseBtn = document.getElementById("github-modal-close-btn");
+    const ghRepoInput = document.getElementById("gh-repo-input");
+    const ghTokenInput = document.getElementById("gh-token-input");
+    const ghTokenSaveBtn = document.getElementById("gh-token-save-btn");
+    const ghTokenClearBtn = document.getElementById("gh-token-clear-btn");
     
     const themeToggle = document.getElementById("theme-toggle");
     const globalSearchInput = document.getElementById("global-search");
@@ -1015,6 +1053,12 @@
       // Load Theme Preference
       const savedTheme = localStorage.getItem("calendar_theme") || "dark";
       setTheme(savedTheme);
+
+      // Load saved GitHub config into inputs
+      const savedRepo = localStorage.getItem("gh_repo_name") || "ahmadzabilalbar/cal";
+      const savedToken = localStorage.getItem("gh_pat_token") || "";
+      if (ghRepoInput) ghRepoInput.value = savedRepo;
+      if (ghTokenInput) ghTokenInput.value = savedToken;
 
       // Async load event details from JSON
       await loadEventsFromJSON();
@@ -1034,6 +1078,15 @@
       });
       btnToday.addEventListener("click", jumpToToday);
       
+      btnSyncGithub.addEventListener("click", () => syncWithGitHub(true));
+      btnGithubConfig.addEventListener("click", openGitHubModal);
+      githubModalCloseBtn.addEventListener("click", closeGitHubModal);
+      githubModalOverlay.addEventListener("click", (e) => {
+        if (e.target === githubModalOverlay) closeGitHubModal();
+      });
+      ghTokenSaveBtn.addEventListener("click", saveGitHubConfig);
+      ghTokenClearBtn.addEventListener("click", clearGitHubConfig);
+
       btnExport.addEventListener("click", exportEvents);
       btnImport.addEventListener("click", () => importFileInput.click());
       importFileInput.addEventListener("change", importEvents);
@@ -1385,7 +1438,53 @@
       updateDashboardStats();
     }
 
-    // Save JSON state locally & send to PHP backend endpoint
+    // Sync with GitHub events.json
+    async function syncWithGitHub(showNotice = false) {
+      await loadEventsFromJSON();
+      renderCalendar();
+      if (showNotice) {
+        alert("Synced! Latest events loaded from events.json.");
+      }
+    }
+
+    // Modal Helpers for GitHub Auto-Sync Setup
+    function openGitHubModal() {
+      githubModalOverlay.classList.add("active");
+    }
+
+    function closeGitHubModal() {
+      githubModalOverlay.classList.remove("active");
+    }
+
+    function saveGitHubConfig() {
+      const repo = ghRepoInput.value.trim();
+      const token = ghTokenInput.value.trim();
+      
+      if (!repo) {
+        alert("Please enter a repository name (e.g. owner/repo).");
+        return;
+      }
+
+      localStorage.setItem("gh_repo_name", repo);
+      if (token) {
+        localStorage.setItem("gh_pat_token", token);
+        alert("GitHub settings saved! Changes to events will now auto-commit directly to GitHub.");
+      } else {
+        localStorage.removeItem("gh_pat_token");
+        alert("Repository saved. Add a PAT token if you want automatic browser-to-GitHub commits.");
+      }
+
+      closeGitHubModal();
+      saveState();
+    }
+
+    function clearGitHubConfig() {
+      localStorage.removeItem("gh_pat_token");
+      ghTokenInput.value = "";
+      alert("GitHub Token cleared.");
+    }
+
+    // Save JSON state locally, send to PHP endpoint, and commit to GitHub API if PAT token set
     async function saveState() {
       const jsonStr = JSON.stringify(events, null, 2);
       localStorage.setItem("calendar_2026_events", jsonStr);
@@ -1394,6 +1493,7 @@
         jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving JSON...`;
       }
 
+      let phpSaved = false;
       try {
         const response = await fetch("save_events.php", {
           method: "POST",
@@ -1401,19 +1501,74 @@
           body: jsonStr
         });
         if (response.ok) {
+          phpSaved = true;
           if (jsonBadge) {
             jsonBadge.innerHTML = `<i class="fa-solid fa-check"></i> JSON Saved`;
             jsonBadge.style.color = "#34d399";
           }
-        } else {
+        }
+      } catch (err) {}
+
+      // If GitHub Token is configured, commit directly to GitHub via REST API
+      const ghToken = localStorage.getItem("gh_pat_token");
+      const ghRepo = localStorage.getItem("gh_repo_name") || "ahmadzabilalbar/cal";
+
+      if (ghToken) {
+        if (jsonBadge) {
+          jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Committing to GH...`;
+        }
+        try {
+          await pushToGitHubAPI(ghRepo, ghToken, jsonStr);
           if (jsonBadge) {
-            jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Local`;
+            jsonBadge.innerHTML = `<i class="fa-brands fa-github"></i> Pushed to GitHub`;
+            jsonBadge.style.color = "#34d399";
+          }
+        } catch (ghErr) {
+          console.error("GitHub API commit error:", ghErr);
+          if (jsonBadge && !phpSaved) {
+            jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Saved (Local)`;
           }
         }
-      } catch (err) {
-        if (jsonBadge) {
-          jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Local`;
+      } else if (!phpSaved && jsonBadge) {
+        jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Active`;
+      }
+    }
+
+    async function pushToGitHubAPI(repo, token, contentStr) {
+      const url = `https://api.github.com/repos/${repo}/contents/events.json`;
+      
+      let sha = "";
+      try {
+        const getRes = await fetch(url, {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        if (getRes.ok) {
+          const fileData = await getRes.json();
+          sha = fileData.sha;
         }
+      } catch (e) {}
+
+      // Base64 encode JSON string safely
+      const encodedContent = btoa(unescape(encodeURIComponent(contentStr)));
+
+      const bodyPayload = {
+        message: "Update events.json via Calendar web app",
+        content: encodedContent
+      };
+      if (sha) bodyPayload.sha = sha;
+
+      const putRes = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(bodyPayload)
+      });
+
+      if (!putRes.ok) {
+        const errData = await putRes.json();
+        throw new Error(errData.message || "Failed to commit to GitHub API");
       }
     }
 
