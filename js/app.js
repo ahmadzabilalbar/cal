@@ -89,6 +89,26 @@ async function init() {
   const savedTheme = localStorage.getItem("calendar_theme") || "dark";
   setTheme(savedTheme);
 
+  // Check for Magic Sync Hash Link (#token=...&repo=...)
+  if (window.location.hash && window.location.hash.includes("token=")) {
+    try {
+      const hashStr = window.location.hash.substring(1);
+      const params = new URLSearchParams(hashStr);
+      const urlToken = params.get("token");
+      const urlRepo = params.get("repo") || "ahmadzabilalbar/cal";
+      if (urlToken) {
+        localStorage.setItem("gh_pat_token", urlToken);
+        localStorage.setItem("gh_repo_name", urlRepo);
+        if (ghRepoInput) ghRepoInput.value = urlRepo;
+        if (ghTokenInput) ghTokenInput.value = urlToken;
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        alert("🎉 Two-Way Auto-Sync connected! Mobile device is now paired.");
+      }
+    } catch (e) {
+      console.warn("Could not parse magic sync link", e);
+    }
+  }
+
   // Load saved GitHub config into inputs
   const savedRepo = localStorage.getItem("gh_repo_name") || "ahmadzabilalbar/cal";
   const savedToken = localStorage.getItem("gh_pat_token") || "";
@@ -159,6 +179,17 @@ function setupEventListeners() {
     githubConfigForm.addEventListener("submit", (e) => {
       e.preventDefault();
       saveGitHubConfig();
+    });
+  }
+
+  const btnQrSync = document.getElementById("btn-qr-sync");
+  const qrModalCloseBtn = document.getElementById("qr-modal-close-btn");
+  const qrModalOverlay = document.getElementById("qr-modal-overlay");
+  if (btnQrSync) btnQrSync.addEventListener("click", openQRModal);
+  if (qrModalCloseBtn) qrModalCloseBtn.addEventListener("click", closeQRModal);
+  if (qrModalOverlay) {
+    qrModalOverlay.addEventListener("click", (e) => {
+      if (e.target === qrModalOverlay) closeQRModal();
     });
   }
 
@@ -611,6 +642,53 @@ function clearGitHubConfig() {
   localStorage.removeItem("gh_pat_token");
   ghTokenInput.value = "";
   alert("GitHub Token cleared.");
+}
+
+// Mobile QR Sync Handlers
+function openQRModal() {
+  const token = localStorage.getItem("gh_pat_token");
+  const repo = localStorage.getItem("gh_repo_name") || "ahmadzabilalbar/cal";
+  const qrModalOverlay = document.getElementById("qr-modal-overlay");
+
+  if (!token) {
+    alert("Please configure your GitHub Access Token first to pair mobile devices!");
+    openGitHubModal();
+    return;
+  }
+
+  let baseUrl = window.location.href.split('#')[0];
+  if (baseUrl.startsWith("file://")) {
+    baseUrl = `https://ahmadzabilalbar.github.io/cal/`;
+  }
+
+  const magicLink = `${baseUrl}#token=${encodeURIComponent(token)}&repo=${encodeURIComponent(repo)}`;
+  
+  const qrImg = document.getElementById("qr-code-img");
+  if (qrImg) {
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(magicLink)}`;
+  }
+
+  const copyBtn = document.getElementById("copy-sync-link-btn");
+  if (copyBtn) {
+    copyBtn.onclick = () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(magicLink).then(() => {
+          alert("Magic Sync link copied! Open or send this link on your mobile browser.");
+        }).catch(() => {
+          prompt("Copy this Magic Sync link to open on mobile:", magicLink);
+        });
+      } else {
+        prompt("Copy this Magic Sync link to open on mobile:", magicLink);
+      }
+    };
+  }
+
+  if (qrModalOverlay) qrModalOverlay.classList.add("active");
+}
+
+function closeQRModal() {
+  const qrModalOverlay = document.getElementById("qr-modal-overlay");
+  if (qrModalOverlay) qrModalOverlay.classList.remove("active");
 }
 
 // LocalStorage & GitHub API Persistence

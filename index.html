@@ -46,6 +46,7 @@
         <span class="json-badge" id="json-badge" title="Event details saved in JSON format"><i class="fa-solid fa-file-code"></i> JSON Active</span>
         <button class="btn btn-icon" id="btn-sync-github" title="Sync GitHub"><i class="fa-brands fa-github"></i></button>
         <button class="btn btn-icon" id="btn-github-config" title="GitHub Token Setup"><i class="fa-solid fa-key"></i></button>
+        <button class="btn btn-icon" id="btn-qr-sync" title="Scan to Pair Mobile 2-Way Auto-Sync"><i class="fa-solid fa-qrcode"></i></button>
         <button class="btn btn-icon" id="btn-export" title="Export Events JSON"><i class="fa-solid fa-file-export"></i></button>
         <button class="btn btn-icon" id="btn-import" title="Import Events JSON"><i class="fa-solid fa-file-import"></i></button>
         <input type="file" id="import-file-input" style="display:none" accept=".json">
@@ -180,6 +181,30 @@
           <button class="btn btn-primary" id="gh-token-save-btn" type="submit"><i class="fa-solid fa-cloud-arrow-up"></i> Enable Auto-Sync</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Mobile 2-Way Auto-Sync QR Modal -->
+  <div class="modal-overlay" id="qr-modal-overlay">
+    <div class="modal" style="max-width: 400px; text-align: center;">
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-qrcode"></i> Mobile 2-Way Auto Sync</h2>
+        <button class="drawer-close" id="qr-modal-close-btn">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; align-items:center; gap:1rem; padding:1.25rem 0.5rem 0.5rem 0.5rem;">
+        <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.4;">
+          Scan this QR Code with your phone camera to instantly connect mobile for <strong>2-way background auto-sync</strong>!
+        </p>
+        <div id="qr-code-wrapper" style="background:#ffffff; padding:12px; border-radius:12px; box-shadow:0 4px 15px rgba(0,0,0,0.2);">
+          <img id="qr-code-img" src="" alt="Mobile Sync QR Code" style="width:180px; height:180px; display:block;">
+        </div>
+        <div style="font-size:0.75rem; color:var(--text-muted); background:rgba(99, 102, 241, 0.08); border:1px solid rgba(99, 102, 241, 0.2); padding:0.6rem 0.8rem; border-radius:8px; width:100%;">
+          <i class="fa-solid fa-bolt" style="color:var(--accent-color);"></i> Events added on either Mobile or Desktop auto-sync instantly in real-time.
+        </div>
+        <button class="btn" id="copy-sync-link-btn" type="button" style="width:100%; margin-top:0.25rem;"><i class="fa-regular fa-copy"></i> Copy Magic Sync Link</button>
+      </div>
     </div>
   </div>
 
