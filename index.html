@@ -1105,21 +1105,28 @@
         jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Loading JSON...`;
       }
       let loaded = false;
-      try {
-        const response = await fetch("events.json?" + new Date().getTime());
-        if (response.ok) {
-          const data = await response.json();
-          if (data && typeof data === "object" && !Array.isArray(data)) {
-            events = data;
-            localStorage.setItem("calendar_2026_events", JSON.stringify(events));
-            loaded = true;
-            if (jsonBadge) {
-              jsonBadge.innerHTML = `<i class="fa-solid fa-check"></i> JSON Loaded`;
+
+      // Check if running directly from file system (file://)
+      if (window.location.protocol === 'file:') {
+        console.info("Running via file:// protocol. Direct fetch is restricted by browser CORS policy. Using local storage fallback. Access via http://localhost/cal/ for server fetch.");
+      } else {
+        try {
+          const response = await fetch("events.json?" + new Date().getTime());
+          if (response.ok) {
+            const data = await response.json();
+            if (data && typeof data === "object" && !Array.isArray(data)) {
+              events = data;
+              localStorage.setItem("calendar_2026_events", JSON.stringify(events));
+              loaded = true;
+              if (jsonBadge) {
+                jsonBadge.innerHTML = `<i class="fa-solid fa-check"></i> JSON Loaded`;
+                jsonBadge.title = "Loaded from events.json via HTTP server";
+              }
             }
           }
+        } catch (err) {
+          console.warn("Could not fetch events.json directly, checking fallback", err);
         }
-      } catch (err) {
-        console.warn("Could not fetch events.json directly, checking fallback", err);
       }
 
       if (!loaded) {
@@ -1128,14 +1135,44 @@
           try {
             events = JSON.parse(savedEvents);
             if (jsonBadge) {
-              jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Active`;
+              jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Active (Local)`;
+              jsonBadge.title = "Running from localStorage";
             }
           } catch (e) {
             console.error("Failed to parse events JSON", e);
             events = {};
           }
-        } else if (jsonBadge) {
-          jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Ready`;
+        } else {
+          // Default sample events when no local storage exists yet
+          events = {
+            "2026-07-22": [
+              {
+                "id": "evt_1721635200000_init1",
+                "title": "Kedah Digital Economy Briefing",
+                "time": "10:00",
+                "category": "Meeting",
+                "description": "Briefing on smart state initiative and technology adoption in Kedah.",
+                "priority": "High",
+                "created_at": "2026-07-22T08:00:00Z"
+              }
+            ],
+            "2026-08-31": [
+              {
+                "id": "evt_1725062400000_init2",
+                "title": "National Day Community Parade",
+                "time": "08:00",
+                "category": "Important",
+                "description": "Hari Kebangsaan celebrations and local community gathering.",
+                "priority": "Medium",
+                "created_at": "2026-07-22T08:00:00Z"
+              }
+            ]
+          };
+          localStorage.setItem("calendar_2026_events", JSON.stringify(events));
+          if (jsonBadge) {
+            jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Ready (Local)`;
+            jsonBadge.title = "Initialized default events locally";
+          }
         }
       }
     }
