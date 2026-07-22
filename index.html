@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Premium 2026 Calendar & Planner</title>
+  <meta name="description" content="A beautiful, interactive, and responsive 2026 calendar and event planner with glassmorphic design and dark mode.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons (loaded via CDN securely) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <style>
+    /* CSS Variables & Theme definitions */
+    :root[data-theme="dark"] {
+      --bg-gradient: radial-gradient(circle at 50% 0%, #131524, #08090e);
+      --card-bg: rgba(22, 24, 43, 0.55);
+      --card-border: rgba(255, 255, 255, 0.07);
+      --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-inverse: #0f172a;
+      --accent-gradient: linear-gradient(135deg, #6366f1, #a855f7);
+      --accent-color: #6366f1;
+      --accent-color-hover: #4f46e5;
+      --hover-bg: rgba(99, 102, 241, 0.12);
+      --input-bg: rgba(15, 17, 28, 0.75);
+      --input-border: rgba(255, 255, 255, 0.1);
+      --weekend-color: #ef4444;
+      --holiday-badge-bg: rgba(245, 158, 11, 0.15);
+      --holiday-badge-text: #fbbf24;
+      --today-bg: linear-gradient(135deg, #f43f5e, #ec4899);
+      --today-box-shadow: 0 0 15px rgba(244, 63, 94, 0.6);
+      --scrollbar-thumb: rgba(255, 255, 255, 0.1);
+      --drawer-bg: rgba(13, 15, 28, 0.95);
+    }
+
+    :root[data-theme="light"] {
+      --bg-gradient: radial-gradient(circle at 50% 0%, #f8fafc, #e2e8f0);
+      --card-bg: rgba(255, 255, 255, 0.7);
+      --card-border: rgba(0, 0, 0, 0.08);
+      --card-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.06);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-inverse: #ffffff;
+      --accent-gradient: linear-gradient(135deg, #4f46e5, #7c3aed);
+      --accent-color: #4f46e5;
+      --accent-color-hover: #4338ca;
+      --hover-bg: rgba(79, 70, 229, 0.08);
+      --input-bg: rgba(255, 255, 255, 0.9);
+      --input-border: rgba(0, 0, 0, 0.1);
+      --weekend-color: #dc2626;
+      --holiday-badge-bg: rgba(217, 119, 6, 0.12);
+      --holiday-badge-text: #b45309;
+      --today-bg: linear-gradient(135deg, #e11d48, #db2777);
+      --today-box-shadow: 0 0 15px rgba(225, 29, 72, 0.4);
+      --scrollbar-thumb: rgba(0, 0, 0, 0.15);
+      --drawer-bg: rgba(255, 255, 255, 0.98);
+    }
+
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+
+    *::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    *::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    *::-webkit-scrollbar-thumb {
+      background-color: var(--scrollbar-thumb);
+      border-radius: 20px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.4s ease, color 0.4s ease;
+      position: relative;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Outfit', sans-serif;
+    }
+
+    /* Decorative Blur Blobs */
+    .blob {
+      position: fixed;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      filter: blur(140px);
+      z-index: -2;
+      opacity: 0.12;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    [data-theme="light"] .blob {
+      opacity: 0.05;
+    }
+    .blob-1 {
+      background: var(--accent-gradient);
+      top: -200px;
+      left: -200px;
+      animation: float 25s infinite alternate ease-in-out;
+    }
+    .blob-2 {
+      background: radial-gradient(circle, #ec4899, #f43f5e);
+      bottom: -200px;
+      right: -200px;
+      animation: float 30s infinite alternate-reverse ease-in-out;
+      animation-delay: 2s;
+    }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(100px, 150px) scale(1.15); }
+      100% { transform: translate(-50px, -80px) scale(0.9); }
+    }
+
+    /* Layout Fluid Container */
+    .container-fluid {
+      width: 100%;
+      max-width: 1750px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    /* Header Styling */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 2rem;
+      margin-bottom: 2rem;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 24px;
+      box-shadow: var(--card-shadow);
+      gap: 1.5rem;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .calendar-logo {
+      width: 48px;
+      height: 48px;
+      background: var(--accent-gradient);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-inverse);
+      font-size: 1.5rem;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+    }
+
+    .brand-title h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.2;
+    }
+
+    .brand-title p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .controls-section {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Interactive Elements */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn:hover {
+      background: var(--hover-bg);
+      transform: translateY(-2px);
+      border-color: var(--accent-color);
+    }
+    .btn-primary {
+      background: var(--accent-gradient);
+      color: var(--text-inverse);
+      border: none;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+    .btn-primary:hover {
+      background: var(--accent-gradient);
+      opacity: 0.95;
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.45);
+      color: var(--text-inverse);
+    }
+
+    .search-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-input {
+      padding: 0.65rem 1rem 0.65rem 2.5rem;
+      border-radius: 12px;
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      width: 240px;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+      width: 300px;
+    }
+    .search-container i {
+      position: absolute;
+      left: 1rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .theme-toggle-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 12px;
+      font-size: 1.1rem;
+    }
+
+    /* Info Bar / Stats Card */
+    .dashboard-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.3s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-3px);
+    }
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--hover-bg);
+      color: var(--accent-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+    .stat-info h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .stat-info p {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 0.2rem;
+    }
+
+    /* Calendar Grid */
+    .year-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 2rem;
+    }
+
+    .month-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 24px;
+      padding: 1.5rem;
+      box-shadow: var(--card-shadow);
+      transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .month-card:hover {
+      transform: translateY(-5px) scale(1.01);
+      border-color: rgba(99, 102, 241, 0.25);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+    }
+
+    .month-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 0.75rem;
+    }
+
+    .month-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .month-notes-count {
+      font-size: 0.75rem;
+      background: var(--hover-bg);
+      color: var(--accent-color);
+      padding: 0.25rem 0.6rem;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .weekdays-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .weekday-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      padding: 4px 0;
+    }
+    .weekday-label.weekend {
+      color: var(--weekend-color);
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      flex-grow: 1;
+    }
+
+    .day-cell {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+    }
+
+    .day-cell:hover:not(.empty-cell) {
+      background: var(--hover-bg);
+      transform: scale(1.1);
+      z-index: 10;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .empty-cell {
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .day-cell.weekend:not(.empty-cell) {
+      color: var(--weekend-color);
+    }
+
+    .day-cell.today {
+      background: var(--today-bg);
+      color: var(--text-inverse) !important;
+      font-weight: 700;
+      box-shadow: var(--today-box-shadow);
+    }
+
+    @keyframes pulseGlow {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
+      50% { transform: scale(1.15); box-shadow: 0 0 20px 10px rgba(244, 63, 94, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+    .today-flash {
+      animation: pulseGlow 1.2s ease-out;
+      z-index: 20;
+    }
+
+    .day-cell.has-event::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background-color: var(--accent-color);
+    }
+    .day-cell.today.has-event::after {
+      background-color: var(--text-inverse);
+    }
+
+    .day-cell.has-holiday::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background-color: #fbbf24;
+    }
+
+    /* Event Drawer (Slide out from Right) */
+    .drawer-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    .drawer-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: -450px;
+      width: 450px;
+      max-width: 100%;
+      height: 100vh;
+      background: var(--drawer-bg);
+      border-left: 1px solid var(--card-border);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.25);
+      z-index: 101;
+      transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 2rem;
+    }
+    .drawer.active {
+      right: 0;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 1rem;
+    }
+
+    .drawer-title h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .drawer-title p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    .drawer-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .drawer-close:hover {
+      background: var(--hover-bg);
+      transform: scale(1.05);
+    }
+
+    .drawer-body {
+      flex-grow: 1;
+      overflow-y: auto;
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .holiday-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      background: var(--holiday-badge-bg);
+      color: var(--holiday-badge-text);
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .event-list-section h3 {
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .event-items {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .event-item {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      transition: all 0.2s ease;
+    }
+    .event-item:hover {
+      border-color: rgba(99, 102, 241, 0.3);
+      transform: translateX(-2px);
+    }
+    .event-details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .event-text {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .event-time {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .delete-event-btn {
+      color: #ef4444;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0.25rem;
+      transition: transform 0.2s ease;
+    }
+    .delete-event-btn:hover {
+      transform: scale(1.2);
+    }
+
+    .no-events-msg {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 2rem 0;
+      border: 1px dashed var(--card-border);
+      border-radius: 12px;
+    }
+
+    .add-event-form {
+      border-top: 1px solid var(--card-border);
+      padding-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .form-group label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .form-input {
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+      font-family: inherit;
+    }
+    .form-input:focus {
+      border-color: var(--accent-color);
+    }
+
+    /* Modal for Event Search / Global list */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .modal {
+      background: var(--drawer-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      width: 600px;
+      max-width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      padding: 2rem;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 1rem;
+    }
+    .modal-body {
+      overflow-y: auto;
+      flex-grow: 1;
+    }
+    .search-results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .search-result-item {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .search-result-item:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-color);
+    }
+    .result-date-badge {
+      padding: 0.35rem 0.75rem;
+      background: var(--hover-bg);
+      color: var(--accent-color);
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: white !important;
+        color: black !important;
+      }
+      .blob, .controls-section, .dashboard-bar, .drawer-overlay, .drawer, .modal-overlay, .theme-toggle-btn {
+        display: none !important;
+      }
+      .container-fluid {
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      header {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 1rem 0 !important;
+        background: transparent !important;
+      }
+      .brand-title h1 {
+        background: none !important;
+        -webkit-text-fill-color: black !important;
+        color: black !important;
+      }
+      .year-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 1.5cm !important;
+        page-break-inside: avoid;
+      }
+      .month-card {
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        page-break-inside: avoid;
+        padding: 0.5rem !important;
+      }
+      .day-cell {
+        border: 1px solid #eee !important;
+        border-radius: 0 !important;
+      }
+      .day-cell.today {
+        background: #ddd !important;
+        color: black !important;
+        font-weight: bold;
+      }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .controls-section {
+        justify-content: space-between;
+      }
+      .search-input {
+        width: 100%;
+      }
+      .search-input:focus {
+        width: 100%;
+      }
+      .drawer {
+        width: 100%;
+        right: -100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Glow Blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="container-fluid">
+    <!-- Header component -->
+    <header>
+      <div class="brand-section">
+        <div class="calendar-logo">
+          <i class="fa-regular fa-calendar-days"></i>
+        </div>
+        <div class="brand-title">
+          <h1 id="calendar-header-title">2026 Planner</h1>
+          <p>Elegant & Interactive Fluid Calendar</p>
+        </div>
+      </div>
+      <div class="controls-section">
+        <div class="search-container">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" class="search-input" id="global-search" placeholder="Search events or holidays...">
+        </div>
+        <button class="btn" id="btn-export" title="Export events JSON"><i class="fa-solid fa-file-export"></i> Export</button>
+        <button class="btn" id="btn-import" title="Import events JSON"><i class="fa-solid fa-file-import"></i> Import</button>
+        <input type="file" id="import-file-input" style="display:none" accept=".json">
+        <button class="btn btn-primary" id="btn-today"><i class="fa-solid fa-crosshairs"></i> Jump to Today</button>
+        <button class="btn theme-toggle-btn" id="theme-toggle" title="Toggle Theme">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dashboard/Stats Summary Cards -->
+    <div class="dashboard-bar">
+      <div class="stat-card">
+        <div class="stat-icon">
+          <i class="fa-solid fa-calendar-day"></i>
+        </div>
+        <div class="stat-info">
+          <h3>Current Date</h3>
+          <p id="stat-current-date">July 22, 2026</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">
+          <i class="fa-solid fa-umbrella-beach"></i>
+        </div>
+        <div class="stat-info">
+          <h3>2026 Holidays</h3>
+          <p id="stat-total-holidays">15 Holidays Listed</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">
+          <i class="fa-solid fa-list-check"></i>
+        </div>
+        <div class="stat-info">
+          <h3>Your Events</h3>
+          <p id="stat-total-events">0 Scheduled</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calendar Year Grid -->
+    <main class="year-grid" id="year-grid-container">
+      <!-- Generated dynamically by Javascript -->
+    </main>
+  </div>
+
+  <!-- Sliding Details & Event Drawer -->
+  <div class="drawer-overlay" id="drawer-overlay"></div>
+  <div class="drawer" id="event-drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">
+        <h2 id="drawer-date-title">July 22, 2026</h2>
+        <p id="drawer-day-name">Wednesday</p>
+      </div>
+      <button class="drawer-close" id="drawer-close-btn">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    
+    <div class="drawer-body">
+      <!-- Holiday Banner if applicable -->
+      <div id="drawer-holiday-banner" style="display: none;">
+        <div class="holiday-badge">
+          <i class="fa-solid fa-award"></i>
+          <span id="drawer-holiday-text">Holiday Name</span>
+        </div>
+      </div>
+
+      <!-- Events List -->
+      <div class="event-list-section">
+        <h3><i class="fa-regular fa-clock"></i> Day's Events</h3>
+        <div class="event-items" id="drawer-event-items">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Add Event Form -->
+      <form class="add-event-form" id="add-event-form">
+        <h3><i class="fa-solid fa-plus"></i> Add Event</h3>
+        <div class="form-group">
+          <label for="event-title">Event Title</label>
+          <input type="text" id="event-title" class="form-input" placeholder="e.g. Flight to Paris, Team Meeting" required>
+        </div>
+        <div class="form-group">
+          <label for="event-time">Time (Optional)</label>
+          <input type="time" id="event-time" class="form-input">
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;"><i class="fa-solid fa-save"></i> Save Event</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Global Event Search/List Modal -->
+  <div class="modal-overlay" id="search-modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Search Results / Upcoming Items</h2>
+        <button class="drawer-close" id="search-modal-close-btn">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="search-results-list" id="search-results-container">
+          <!-- Populated by JS search query -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script logic -->
+  <script>
+    // Constants & Configuration
+    const YEAR = 2026;
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June", 
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    // Standard Holidays for 2026 (Pre-defined)
+    const HOLIDAYS = {
+      "2026-01-01": "New Year's Day",
+      "2026-02-14": "Valentine's Day",
+      "2026-03-17": "St. Patrick's Day",
+      "2026-04-03": "Good Friday",
+      "2026-04-05": "Easter Sunday",
+      "2026-05-01": "International Workers' Day",
+      "2026-05-10": "Mother's Day",
+      "2026-06-21": "Father's Day",
+      "2026-07-04": "Independence Day",
+      "2026-10-31": "Halloween",
+      "2026-11-26": "Thanksgiving Day",
+      "2026-12-24": "Christmas Eve",
+      "2026-12-25": "Christmas Day",
+      "2026-12-31": "New Year's Eve"
+    };
+
+    // State Variables
+    let events = {}; // Key: "YYYY-MM-DD", Value: [{ id: "", title: "", time: "" }]
+    let selectedDateStr = ""; // Currently active date string for the drawer
+
+    // DOM Elements
+    const yearGridContainer = document.getElementById("year-grid-container");
+    const drawerOverlay = document.getElementById("drawer-overlay");
+    const eventDrawer = document.getElementById("event-drawer");
+    const drawerCloseBtn = document.getElementById("drawer-close-btn");
+    const drawerDateTitle = document.getElementById("drawer-date-title");
+    const drawerDayName = document.getElementById("drawer-day-name");
+    const drawerHolidayBanner = document.getElementById("drawer-holiday-banner");
+    const drawerHolidayText = document.getElementById("drawer-holiday-text");
+    const drawerEventItems = document.getElementById("drawer-event-items");
+    const addEventForm = document.getElementById("add-event-form");
+    const eventTitleInput = document.getElementById("event-title");
+    const eventTimeInput = document.getElementById("event-time");
+    
+    const themeToggle = document.getElementById("theme-toggle");
+    const globalSearchInput = document.getElementById("global-search");
+    const searchModalOverlay = document.getElementById("search-modal-overlay");
+    const searchModalCloseBtn = document.getElementById("search-modal-close-btn");
+    const searchResultsContainer = document.getElementById("search-results-container");
+    
+    const statCurrentDate = document.getElementById("stat-current-date");
+    const statTotalHolidays = document.getElementById("stat-total-holidays");
+    const statTotalEvents = document.getElementById("stat-total-events");
+    const btnToday = document.getElementById("btn-today");
+    const btnExport = document.getElementById("btn-export");
+    const btnImport = document.getElementById("btn-import");
+    const importFileInput = document.getElementById("import-file-input");
+
+    // Initialize application
+    function init() {
+      // Load events from LocalStorage
+      const savedEvents = localStorage.getItem("calendar_2026_events");
+      if (savedEvents) {
+        try {
+          events = JSON.parse(savedEvents);
+        } catch (e) {
+          console.error("Failed to parse events", e);
+          events = {};
+        }
+      }
+
+      // Load Theme Preference
+      const savedTheme = localStorage.getItem("calendar_theme") || "dark";
+      setTheme(savedTheme);
+
+      // Render the fluid calendar grid
+      renderCalendar();
+      updateDashboardStats();
+
+      // Display live current date formatted
+      const now = new Date();
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      statCurrentDate.textContent = now.toLocaleDateString('en-US', options);
+      statTotalHolidays.textContent = `${Object.keys(HOLIDAYS).length} Holidays Listed`;
+
+      // Event Listeners
+      themeToggle.addEventListener("click", toggleTheme);
+      drawerCloseBtn.addEventListener("click", closeDrawer);
+      drawerOverlay.addEventListener("click", closeDrawer);
+      addEventForm.addEventListener("submit", handleAddEvent);
+      globalSearchInput.addEventListener("input", handleSearch);
+      searchModalCloseBtn.addEventListener("click", closeSearchModal);
+      searchModalOverlay.addEventListener("click", (e) => {
+        if (e.target === searchModalOverlay) closeSearchModal();
+      });
+      btnToday.addEventListener("click", jumpToToday);
+      
+      btnExport.addEventListener("click", exportEvents);
+      btnImport.addEventListener("click", () => importFileInput.click());
+      importFileInput.addEventListener("change", importEvents);
+    }
+
+    // Theme Management
+    function setTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("calendar_theme", theme);
+      
+      const icon = themeToggle.querySelector("i");
+      if (theme === "dark") {
+        icon.className = "fa-solid fa-sun";
+      } else {
+        icon.className = "fa-solid fa-moon";
+      }
+    }
+
+    // Toggle Theme Handler
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute("data-theme");
+      setTheme(currentTheme === "dark" ? "light" : "dark");
+    }
+
+    // Helper: Format Date key as YYYY-MM-DD
+    function formatDateKey(year, monthIndex, day) {
+      const mm = String(monthIndex + 1).padStart(2, '0');
+      const dd = String(day).padStart(2, '0');
+      return `${year}-${mm}-${dd}`;
+    }
+
+    // Render 12 months in the fluid container
+    function renderCalendar() {
+      yearGridContainer.innerHTML = "";
+
+      for (let m = 0; m < 12; m++) {
+        // Create Month Card container
+        const monthCard = document.createElement("div");
+        monthCard.className = "month-card";
+        monthCard.setAttribute("data-month", m);
+
+        // Calculate events count in this month
+        let monthEventsCount = 0;
+        const daysInMonth = new Date(YEAR, m + 1, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateKey = formatDateKey(YEAR, m, d);
+          if (events[dateKey] && events[dateKey].length > 0) {
+            monthEventsCount += events[dateKey].length;
+          }
+        }
+
+        // Header section of the month
+        const headerDiv = document.createElement("div");
+        headerDiv.className = "month-header";
+        headerDiv.innerHTML = `
+          <h2 class="month-name">${MONTH_NAMES[m]}</h2>
+          ${monthEventsCount > 0 ? `<span class="month-notes-count">${monthEventsCount} event${monthEventsCount > 1 ? 's' : ''}</span>` : ''}
+        `;
+        monthCard.appendChild(headerDiv);
+
+        // Weekday Labels
+        const weekdaysDiv = document.createElement("div");
+        weekdaysDiv.className = "weekdays-grid";
+        WEEKDAY_NAMES.forEach((dayName, index) => {
+          const label = document.createElement("div");
+          label.className = "weekday-label";
+          if (index === 0 || index === 6) {
+            label.classList.add("weekend");
+          }
+          label.textContent = dayName[0]; // just show first letter e.g. S, M, T
+          weekdaysDiv.appendChild(label);
+        });
+        monthCard.appendChild(weekdaysDiv);
+
+        // Days Grid
+        const daysDiv = document.createElement("div");
+        daysDiv.className = "days-grid";
+
+        // Fill in blanks for the starting day offsets
+        const firstDayOfWeek = new Date(YEAR, m, 1).getDay(); // 0 is Sunday
+        for (let b = 0; b < firstDayOfWeek; b++) {
+          const blank = document.createElement("div");
+          blank.className = "day-cell empty-cell";
+          daysDiv.appendChild(blank);
+        }
+
+        // Populate days
+        const systemTodayStr = getSystemTodayString();
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateKey = formatDateKey(YEAR, m, d);
+          const weekdayOfDate = new Date(YEAR, m, d).getDay();
+          
+          const dayCell = document.createElement("div");
+          dayCell.className = "day-cell";
+          dayCell.textContent = d;
+          dayCell.setAttribute("data-date", dateKey);
+
+          // Style weekend
+          if (weekdayOfDate === 0 || weekdayOfDate === 6) {
+            dayCell.classList.add("weekend");
+          }
+
+          // Highlight today if it matches 2026 date
+          if (dateKey === systemTodayStr) {
+            dayCell.classList.add("today");
+          }
+
+          // Check for Holiday
+          if (HOLIDAYS[dateKey]) {
+            dayCell.classList.add("has-holiday");
+            dayCell.setAttribute("title", HOLIDAYS[dateKey]);
+          }
+
+          // Check for Events
+          if (events[dateKey] && events[dateKey].length > 0) {
+            dayCell.classList.add("has-event");
+          }
+
+          // Click handler to open Drawer
+          dayCell.addEventListener("click", () => openDrawer(dateKey));
+
+          daysDiv.appendChild(dayCell);
+        }
+
+        // Fill remaining blanks to standard 6 weeks (42 cells total) for visual consistency
+        const totalCells = firstDayOfWeek + daysInMonth;
+        const remainderCells = 42 - totalCells;
+        for (let r = 0; r < remainderCells; r++) {
+          const blank = document.createElement("div");
+          blank.className = "day-cell empty-cell";
+          daysDiv.appendChild(blank);
+        }
+
+        monthCard.appendChild(daysDiv);
+        yearGridContainer.appendChild(monthCard);
+      }
+    }
+
+    // Helper: get the current system's string, e.g. YYYY-MM-DD
+    function getSystemTodayString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Jump user directly to today's date card
+    function jumpToToday() {
+      const todayStr = getSystemTodayString();
+      const dayElement = document.querySelector(`[data-date="${todayStr}"]`);
+      if (dayElement) {
+        dayElement.scrollIntoView({ behavior: "smooth", block: "center" });
+        dayElement.classList.add("today-flash");
+        
+        // Open drawer for today automatically
+        openDrawer(todayStr);
+
+        // Remove flash class after animation
+        setTimeout(() => {
+          dayElement.classList.remove("today-flash");
+        }, 1000);
+      } else {
+        // If today is not in 2026, jump to 2026-07-22 (as simulation since it's the current context)
+        const simToday = "2026-07-22";
+        const simElement = document.querySelector(`[data-date="${simToday}"]`);
+        if (simElement) {
+          simElement.scrollIntoView({ behavior: "smooth", block: "center" });
+          openDrawer(simToday);
+        } else {
+          alert("Today is outside 2026 calendar range.");
+        }
+      }
+    }
+
+    // Update the Dashboard indicators
+    function updateDashboardStats() {
+      let count = 0;
+      Object.keys(events).forEach(key => {
+        if (events[key]) {
+          count += events[key].length;
+        }
+      });
+      statTotalEvents.textContent = `${count} Scheduled`;
+    }
+
+    // Drawer Management
+    function openDrawer(dateKey) {
+      selectedDateStr = dateKey;
+      const [y, m, d] = dateKey.split("-").map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      
+      const options = { month: 'long', day: 'numeric', year: 'numeric' };
+      drawerDateTitle.textContent = dateObj.toLocaleDateString('en-US', options);
+      
+      const dayOptions = { weekday: 'long' };
+      drawerDayName.textContent = dateObj.toLocaleDateString('en-US', dayOptions);
+
+      // Check Holiday status
+      if (HOLIDAYS[dateKey]) {
+        drawerHolidayBanner.style.display = "block";
+        drawerHolidayText.textContent = HOLIDAYS[dateKey];
+      } else {
+        drawerHolidayBanner.style.display = "none";
+      }
+
+      // Populate events
+      renderDrawerEvents();
+
+      // Show drawer
+      drawerOverlay.classList.add("active");
+      eventDrawer.classList.add("active");
+      
+      // Auto focus title input
+      setTimeout(() => eventTitleInput.focus(), 150);
+    }
+
+    function closeDrawer() {
+      drawerOverlay.classList.remove("active");
+      eventDrawer.classList.remove("active");
+      addEventForm.reset();
+    }
+
+    function renderDrawerEvents() {
+      drawerEventItems.innerHTML = "";
+      const dayEvents = events[selectedDateStr] || [];
+
+      if (dayEvents.length === 0) {
+        drawerEventItems.innerHTML = `<div class="no-events-msg">No events scheduled for this day yet. Fill the form below to plan.</div>`;
+        return;
+      }
+
+      dayEvents.forEach(item => {
+        const itemDiv = document.createElement("div");
+        itemDiv.className = "event-item";
+        itemDiv.innerHTML = `
+          <div class="event-details">
+            <span class="event-text">${escapeHTML(item.title)}</span>
+            ${item.time ? `<span class="event-time"><i class="fa-regular fa-clock"></i> ${formatTime(item.time)}</span>` : ''}
+          </div>
+          <button class="delete-event-btn" data-id="${item.id}" title="Delete event">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        `;
+
+        // Delete button listener
+        itemDiv.querySelector(".delete-event-btn").addEventListener("click", () => deleteEvent(item.id));
+        drawerEventItems.appendChild(itemDiv);
+      });
+    }
+
+    // Add Event implementation
+    function handleAddEvent(e) {
+      e.preventDefault();
+      
+      const title = eventTitleInput.value.trim();
+      const time = eventTimeInput.value;
+      
+      if (!title) return;
+
+      if (!events[selectedDateStr]) {
+        events[selectedDateStr] = [];
+      }
+
+      const newEvent = {
+        id: 'evt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+        title: title,
+        time: time
+      };
+
+      events[selectedDateStr].push(newEvent);
+      
+      // Save state
+      saveState();
+
+      // Refresh drawer details
+      renderDrawerEvents();
+      
+      // Refresh general Calendar view to draw glowing indicator dots
+      renderCalendar();
+      updateDashboardStats();
+
+      // Reset form
+      addEventForm.reset();
+      eventTitleInput.focus();
+    }
+
+    function deleteEvent(eventId) {
+      if (!events[selectedDateStr]) return;
+
+      events[selectedDateStr] = events[selectedDateStr].filter(item => item.id !== eventId);
+      
+      if (events[selectedDateStr].length === 0) {
+        delete events[selectedDateStr];
+      }
+
+      saveState();
+      renderDrawerEvents();
+      renderCalendar();
+      updateDashboardStats();
+    }
+
+    function saveState() {
+      localStorage.setItem("calendar_2026_events", JSON.stringify(events));
+    }
+
+    // Global Search & Filtering
+    function handleSearch() {
+      const query = globalSearchInput.value.trim().toLowerCase();
+      if (!query) {
+        return; // do nothing
+      }
+
+      searchResultsContainer.innerHTML = "";
+      let matches = [];
+
+      // 1. Search holidays
+      Object.keys(HOLIDAYS).forEach(dateKey => {
+        const holidayName = HOLIDAYS[dateKey];
+        if (holidayName.toLowerCase().includes(query)) {
+          matches.push({
+            date: dateKey,
+            title: holidayName,
+            type: "holiday"
+          });
+        }
+      });
+
+      // 2. Search user events
+      Object.keys(events).forEach(dateKey => {
+        events[dateKey].forEach(evt => {
+          if (evt.title.toLowerCase().includes(query)) {
+            matches.push({
+              date: dateKey,
+              title: evt.title,
+              time: evt.time,
+              type: "event",
+              id: evt.id
+            });
+          }
+        });
+      });
+
+      // Show matches in search modal
+      if (matches.length > 0) {
+        // Sort matches chronologically
+        matches.sort((a, b) => a.date.localeCompare(b.date));
+
+        matches.forEach(match => {
+          const matchDiv = document.createElement("div");
+          matchDiv.className = "search-result-item";
+          
+          const [y, m, d] = match.date.split("-").map(Number);
+          const dateLabel = new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+          matchDiv.innerHTML = `
+            <div>
+              <span class="result-date-badge">${dateLabel}</span>
+              <strong style="margin-left: 10px; font-size: 0.95rem;">${escapeHTML(match.title)}</strong>
+              ${match.time ? `<span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 10px;"><i class="fa-regular fa-clock"></i> ${formatTime(match.time)}</span>` : ''}
+            </div>
+            <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: ${match.type === 'holiday' ? '#fbbf24' : 'var(--accent-color)'};">
+              <i class="${match.type === 'holiday' ? 'fa-solid fa-umbrella-beach' : 'fa-regular fa-calendar-check'}"></i> ${match.type}
+            </span>
+          `;
+
+          matchDiv.addEventListener("click", () => {
+            closeSearchModal();
+            openDrawer(match.date);
+            // Highlight the day visual element
+            const dayEl = document.querySelector(`[data-date="${match.date}"]`);
+            if (dayEl) {
+              dayEl.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          });
+
+          searchResultsContainer.appendChild(matchDiv);
+        });
+      } else {
+        searchResultsContainer.innerHTML = `<div style="text-align:center; padding:3rem; color:var(--text-muted);">No matching holidays or events found for "${escapeHTML(query)}".</div>`;
+      }
+
+      openSearchModal();
+    }
+
+    function openSearchModal() {
+      searchModalOverlay.classList.add("active");
+    }
+
+    function closeSearchModal() {
+      searchModalOverlay.classList.remove("active");
+      globalSearchInput.value = ""; // clear query
+    }
+
+    // Export Events JSON File
+    function exportEvents() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(events, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `calendar_2026_events_backup.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
+
+    // Import Events JSON File
+    function importEvents(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          // Simple validation check
+          if (typeof parsed === 'object' && !Array.isArray(parsed)) {
+            events = parsed;
+            saveState();
+            renderCalendar();
+            updateDashboardStats();
+            alert("Events imported successfully!");
+          } else {
+            alert("Invalid calendar data format.");
+          }
+        } catch (err) {
+          alert("Error parsing backup file: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Helpers & Utilities
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, 
+        tag => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          "'": '&#39;',
+          '"': '&quot;'
+        }[tag] || tag)
+      );
+    }
+
+    function formatTime(timeStr) {
+      if (!timeStr) return "";
+      const [hStr, mStr] = timeStr.split(":");
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12;
+      h = h ? h : 12; // the hour '0' should be '12'
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    // Run init on window load
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
