@@ -911,11 +911,7 @@
         <h3><i class="fa-solid fa-plus"></i> Add Event</h3>
         <div class="form-group">
           <label for="event-title">Event Title</label>
-          <input type="text" id="event-title" class="form-input" placeholder="e.g. Flight to Paris, Team Meeting" required>
-        </div>
-        <div class="form-group">
-          <label for="event-time">Time (Optional)</label>
-          <input type="time" id="event-time" class="form-input">
+          <input type="text" id="event-title" class="form-input" placeholder="e.g. Meeting with Governor, Project Review" required>
         </div>
         <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;"><i class="fa-solid fa-save"></i> Save Event</button>
       </form>
@@ -988,7 +984,6 @@
     const drawerEventItems = document.getElementById("drawer-event-items");
     const addEventForm = document.getElementById("add-event-form");
     const eventTitleInput = document.getElementById("event-title");
-    const eventTimeInput = document.getElementById("event-time");
     
     const themeToggle = document.getElementById("theme-toggle");
     const globalSearchInput = document.getElementById("global-search");
@@ -1282,7 +1277,6 @@
         itemDiv.innerHTML = `
           <div class="event-details">
             <span class="event-text">${escapeHTML(item.title)}</span>
-            ${item.time ? `<span class="event-time"><i class="fa-regular fa-clock"></i> ${formatTime(item.time)}</span>` : ''}
           </div>
           <button class="delete-event-btn" data-id="${item.id}" title="Delete event">
             <i class="fa-solid fa-trash-can"></i>
@@ -1300,7 +1294,6 @@
       e.preventDefault();
       
       const title = eventTitleInput.value.trim();
-      const time = eventTimeInput.value;
       
       if (!title) return;
 
@@ -1310,8 +1303,7 @@
 
       const newEvent = {
         id: 'evt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
-        title: title,
-        time: time
+        title: title
       };
 
       events[selectedDateStr].push(newEvent);
@@ -1403,7 +1395,6 @@
             <div>
               <span class="result-date-badge">${dateLabel}</span>
               <strong style="margin-left: 10px; font-size: 0.95rem;">${escapeHTML(match.title)}</strong>
-              ${match.time ? `<span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 10px;"><i class="fa-regular fa-clock"></i> ${formatTime(match.time)}</span>` : ''}
             </div>
             <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: ${match.type === 'holiday' ? '#fbbf24' : 'var(--accent-color)'};">
               <i class="${match.type === 'holiday' ? 'fa-solid fa-umbrella-beach' : 'fa-regular fa-calendar-check'}"></i> ${match.type}
