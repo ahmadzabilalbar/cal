@@ -1,0 +1,766 @@
+/**
+ * 2026 Malaysia & Kedah Calendar & Planner
+ * Optimized High-Performance JavaScript Module
+ */
+
+// Constants & Configuration
+const YEAR = 2026;
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June", 
+  "July", "August", "September", "October", "November", "December"
+];
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// Official Malaysian National & Kedah State Public Holidays for 2026
+const HOLIDAYS = {
+  "2026-01-17": "Israk dan Mikraj",
+  "2026-02-01": "Hari Thaipusam",
+  "2026-02-17": "Tahun Baru Cina",
+  "2026-02-18": "Tahun Baru Cina (Hari Kedua)",
+  "2026-02-19": "Awal Ramadan",
+  "2026-03-21": "Hari Raya Puasa (Aidilfitri)",
+  "2026-03-22": "Hari Raya Puasa (Hari Kedua)",
+  "2026-05-01": "Hari Pekerja",
+  "2026-05-27": "Hari Raya Qurban (Aidiladha)",
+  "2026-05-28": "Hari Raya Qurban (Hari Kedua)",
+  "2026-05-31": "Hari Wesak",
+  "2026-06-01": "Hari Keputeraan YDPA",
+  "2026-06-17": "Awal Muharram (Maal Hijrah)",
+  "2026-06-21": "Hari Keputeraan Sultan Kedah",
+  "2026-08-25": "Maulidur Rasul",
+  "2026-08-31": "Hari Kebangsaan",
+  "2026-09-16": "Hari Malaysia",
+  "2026-11-08": "Hari Deepavali",
+  "2026-12-25": "Hari Krismas"
+};
+
+// State Variables
+let events = {}; // Key: "YYYY-MM-DD", Value: [{ id: "", title: "", time: "" }]
+let selectedDateStr = ""; // Currently active date string for the drawer
+
+// Cached DOM Elements
+const yearGridContainer = document.getElementById("year-grid-container");
+const drawerOverlay = document.getElementById("drawer-overlay");
+const eventDrawer = document.getElementById("event-drawer");
+const drawerCloseBtn = document.getElementById("drawer-close-btn");
+const drawerDateTitle = document.getElementById("drawer-date-title");
+const drawerDayName = document.getElementById("drawer-day-name");
+const drawerHolidayBanner = document.getElementById("drawer-holiday-banner");
+const drawerHolidayText = document.getElementById("drawer-holiday-text");
+const drawerEventItems = document.getElementById("drawer-event-items");
+const addEventForm = document.getElementById("add-event-form");
+const eventTitleInput = document.getElementById("event-title");
+const eventTimeInput = document.getElementById("event-time");
+const eventCategoryInput = document.getElementById("event-category");
+const eventDescriptionInput = document.getElementById("event-description");
+const jsonBadge = document.getElementById("json-badge");
+const btnSyncGithub = document.getElementById("btn-sync-github");
+const btnGithubConfig = document.getElementById("btn-github-config");
+const githubModalOverlay = document.getElementById("github-modal-overlay");
+const githubModalCloseBtn = document.getElementById("github-modal-close-btn");
+const ghRepoInput = document.getElementById("gh-repo-input");
+const ghTokenInput = document.getElementById("gh-token-input");
+const ghTokenSaveBtn = document.getElementById("gh-token-save-btn");
+const ghTokenClearBtn = document.getElementById("gh-token-clear-btn");
+
+const themeToggle = document.getElementById("theme-toggle");
+const globalSearchInput = document.getElementById("global-search");
+const searchModalOverlay = document.getElementById("search-modal-overlay");
+const searchModalCloseBtn = document.getElementById("search-modal-close-btn");
+const searchResultsContainer = document.getElementById("search-results-container");
+
+const btnToday = document.getElementById("btn-today");
+const btnExport = document.getElementById("btn-export");
+const btnImport = document.getElementById("btn-import");
+const importFileInput = document.getElementById("import-file-input");
+
+// Utility: Debounce function for input handlers
+function debounce(fn, delay = 200) {
+  let timer;
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+// Initialize application
+async function init() {
+  // Load Theme Preference
+  const savedTheme = localStorage.getItem("calendar_theme") || "dark";
+  setTheme(savedTheme);
+
+  // Load saved GitHub config into inputs
+  const savedRepo = localStorage.getItem("gh_repo_name") || "ahmadzabilalbar/cal";
+  const savedToken = localStorage.getItem("gh_pat_token") || "";
+  if (ghRepoInput) ghRepoInput.value = savedRepo;
+  if (ghTokenInput) ghTokenInput.value = savedToken;
+
+  // Async load event details from JSON
+  await loadEventsFromJSON();
+
+  // Render the fluid calendar grid using batched DOM operations
+  renderCalendar();
+
+  // Attach Optimized Event Listeners (using Event Delegation where applicable)
+  setupEventListeners();
+}
+
+function setupEventListeners() {
+  // Event Delegation for Day Cell clicks on the entire Year Grid container
+  yearGridContainer.addEventListener("click", (e) => {
+    const dayCell = e.target.closest(".day-cell:not(.empty-cell)");
+    if (dayCell) {
+      const dateKey = dayCell.getAttribute("data-date");
+      if (dateKey) openDrawer(dateKey);
+    }
+  });
+
+  // Event Delegation for Search Results click
+  searchResultsContainer.addEventListener("click", (e) => {
+    const item = e.target.closest(".search-result-item");
+    if (item) {
+      const dateKey = item.getAttribute("data-date");
+      if (dateKey) {
+        closeSearchModal();
+        openDrawer(dateKey);
+        const dayEl = document.querySelector(`[data-date="${dateKey}"]`);
+        if (dayEl) {
+          dayEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+    }
+  });
+
+  // Controls & Modals
+  themeToggle.addEventListener("click", toggleTheme);
+  drawerCloseBtn.addEventListener("click", closeDrawer);
+  drawerOverlay.addEventListener("click", closeDrawer);
+  addEventForm.addEventListener("submit", handleAddEvent);
+  
+  // Debounced search input handler to optimize response latency
+  globalSearchInput.addEventListener("input", debounce(handleSearch, 200));
+  
+  searchModalCloseBtn.addEventListener("click", closeSearchModal);
+  searchModalOverlay.addEventListener("click", (e) => {
+    if (e.target === searchModalOverlay) closeSearchModal();
+  });
+  btnToday.addEventListener("click", jumpToToday);
+
+  btnSyncGithub.addEventListener("click", () => syncWithGitHub(true));
+  btnGithubConfig.addEventListener("click", openGitHubModal);
+  githubModalCloseBtn.addEventListener("click", closeGitHubModal);
+  githubModalOverlay.addEventListener("click", (e) => {
+    if (e.target === githubModalOverlay) closeGitHubModal();
+  });
+  ghTokenSaveBtn.addEventListener("click", saveGitHubConfig);
+  ghTokenClearBtn.addEventListener("click", clearGitHubConfig);
+
+  btnExport.addEventListener("click", exportEvents);
+  btnImport.addEventListener("click", () => importFileInput.click());
+  importFileInput.addEventListener("change", importEvents);
+}
+
+// Load Events from events.json or fallback to localStorage
+async function loadEventsFromJSON() {
+  if (jsonBadge) {
+    jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Loading JSON...`;
+  }
+  let loaded = false;
+
+  // Check if running directly from file system (file://)
+  if (window.location.protocol === 'file:') {
+    console.info("Running via file:// protocol. Direct fetch is restricted by browser CORS policy. Using local storage fallback. Access via http://localhost/cal/ for server fetch.");
+  } else {
+    try {
+      const response = await fetch("events.json?" + Date.now());
+      if (response.ok) {
+        const data = await response.json();
+        if (data && typeof data === "object" && !Array.isArray(data)) {
+          events = data;
+          localStorage.setItem("calendar_2026_events", JSON.stringify(events));
+          loaded = true;
+          if (jsonBadge) {
+            jsonBadge.innerHTML = `<i class="fa-solid fa-check"></i> JSON Loaded`;
+            jsonBadge.title = "Loaded from events.json via HTTP server";
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Could not fetch events.json directly, checking fallback", err);
+    }
+  }
+
+  if (!loaded) {
+    const savedEvents = localStorage.getItem("calendar_2026_events");
+    if (savedEvents) {
+      try {
+        events = JSON.parse(savedEvents);
+        if (jsonBadge) {
+          jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Active (Local)`;
+          jsonBadge.title = "Running from localStorage";
+        }
+      } catch (e) {
+        console.error("Failed to parse events JSON", e);
+        events = {};
+      }
+    } else {
+      // Default sample events when no local storage exists yet
+      events = {
+        "2026-07-22": [
+          {
+            "id": "evt_1721635200000_init1",
+            "title": "Kedah Digital Economy Briefing",
+            "time": "10:00",
+            "category": "Meeting",
+            "description": "Briefing on smart state initiative and technology adoption in Kedah.",
+            "priority": "High",
+            "created_at": "2026-07-22T08:00:00Z"
+          }
+        ],
+        "2026-08-31": [
+          {
+            "id": "evt_1725062400000_init2",
+            "title": "National Day Community Parade",
+            "time": "08:00",
+            "category": "Important",
+            "description": "Hari Kebangsaan celebrations and local community gathering.",
+            "priority": "Medium",
+            "created_at": "2026-07-22T08:00:00Z"
+          }
+        ]
+      };
+      localStorage.setItem("calendar_2026_events", JSON.stringify(events));
+      if (jsonBadge) {
+        jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Ready (Local)`;
+        jsonBadge.title = "Initialized default events locally";
+      }
+    }
+  }
+}
+
+// Theme Management
+function setTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("calendar_theme", theme);
+  
+  const icon = themeToggle.querySelector("i");
+  if (icon) {
+    icon.className = theme === "dark" ? "fa-solid fa-sun" : "fa-solid fa-moon";
+  }
+}
+
+function toggleTheme() {
+  const currentTheme = document.documentElement.getAttribute("data-theme");
+  setTheme(currentTheme === "dark" ? "light" : "dark");
+}
+
+// Fast Helper: Format Date key as YYYY-MM-DD
+function formatDateKey(year, monthIndex, day) {
+  const mm = monthIndex < 9 ? `0${monthIndex + 1}` : `${monthIndex + 1}`;
+  const dd = day < 10 ? `0${day}` : `${day}`;
+  return `${year}-${mm}-${dd}`;
+}
+
+// Optimized Batched Calendar Rendering using DocumentFragment
+function renderCalendar() {
+  const fragment = document.createDocumentFragment();
+  const systemTodayStr = getSystemTodayString();
+
+  for (let m = 0; m < 12; m++) {
+    const monthCard = document.createElement("div");
+    monthCard.className = "month-card";
+    monthCard.setAttribute("data-month", m);
+
+    // Count events in this month
+    let monthEventsCount = 0;
+    const daysInMonth = new Date(YEAR, m + 1, 0).getDate();
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateKey = formatDateKey(YEAR, m, d);
+      if (events[dateKey] && events[dateKey].length > 0) {
+        monthEventsCount += events[dateKey].length;
+      }
+    }
+
+    // Month Header
+    const headerDiv = document.createElement("div");
+    headerDiv.className = "month-header";
+    headerDiv.innerHTML = `
+      <h2 class="month-name">${MONTH_NAMES[m]}</h2>
+      ${monthEventsCount > 0 ? `<span class="month-notes-count">${monthEventsCount} event${monthEventsCount > 1 ? 's' : ''}</span>` : ''}
+    `;
+    monthCard.appendChild(headerDiv);
+
+    // Weekday Labels
+    const weekdaysDiv = document.createElement("div");
+    weekdaysDiv.className = "weekdays-grid";
+    WEEKDAY_NAMES.forEach((dayName, index) => {
+      const label = document.createElement("div");
+      label.className = "weekday-label" + (index === 5 || index === 6 ? " weekend" : "");
+      label.textContent = dayName[0];
+      weekdaysDiv.appendChild(label);
+    });
+    monthCard.appendChild(weekdaysDiv);
+
+    // Days Grid
+    const daysDiv = document.createElement("div");
+    daysDiv.className = "days-grid";
+
+    // Starting offset blanks
+    const firstDayOfWeek = new Date(YEAR, m, 1).getDay();
+    for (let b = 0; b < firstDayOfWeek; b++) {
+      const blank = document.createElement("div");
+      blank.className = "day-cell empty-cell";
+      daysDiv.appendChild(blank);
+    }
+
+    // Day Cells Generation
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateKey = formatDateKey(YEAR, m, d);
+      const weekdayOfDate = (firstDayOfWeek + d - 1) % 7;
+      
+      const dayCell = document.createElement("div");
+      let cellClasses = "day-cell";
+      
+      // Kedah Weekend: Friday (5) & Saturday (6)
+      if (weekdayOfDate === 5 || weekdayOfDate === 6) cellClasses += " weekend";
+      if (dateKey === systemTodayStr) cellClasses += " today";
+      if (events[dateKey] && events[dateKey].length > 0) cellClasses += " has-event";
+      
+      if (HOLIDAYS[dateKey]) {
+        cellClasses += " has-holiday";
+        dayCell.setAttribute("title", HOLIDAYS[dateKey]);
+      }
+
+      dayCell.className = cellClasses;
+      dayCell.textContent = d;
+      dayCell.setAttribute("data-date", dateKey);
+
+      daysDiv.appendChild(dayCell);
+    }
+
+    // Fill remaining blanks to 42 cells total for consistent monthly grid heights
+    const totalCells = firstDayOfWeek + daysInMonth;
+    const remainderCells = 42 - totalCells;
+    for (let r = 0; r < remainderCells; r++) {
+      const blank = document.createElement("div");
+      blank.className = "day-cell empty-cell";
+      daysDiv.appendChild(blank);
+    }
+
+    monthCard.appendChild(daysDiv);
+    fragment.appendChild(monthCard);
+  }
+
+  // Single-pass DOM replacement to eliminate layout thrashing
+  yearGridContainer.innerHTML = "";
+  yearGridContainer.appendChild(fragment);
+}
+
+// Get system's today string in YYYY-MM-DD format
+function getSystemTodayString() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// Jump directly to today's date card
+function jumpToToday() {
+  const todayStr = getSystemTodayString();
+  let dayElement = document.querySelector(`[data-date="${todayStr}"]`);
+  
+  if (!dayElement) {
+    // Simulation fallback if current year is not 2026
+    const simToday = "2026-07-22";
+    dayElement = document.querySelector(`[data-date="${simToday}"]`);
+  }
+
+  if (dayElement) {
+    dayElement.scrollIntoView({ behavior: "smooth", block: "center" });
+    dayElement.classList.add("today-flash");
+    openDrawer(dayElement.getAttribute("data-date"));
+    setTimeout(() => dayElement.classList.remove("today-flash"), 1200);
+  } else {
+    alert("Today is outside 2026 calendar range.");
+  }
+}
+
+// Drawer Management
+function openDrawer(dateKey) {
+  selectedDateStr = dateKey;
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const dateObj = new Date(y, m - 1, d);
+  
+  drawerDateTitle.textContent = dateObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  drawerDayName.textContent = dateObj.toLocaleDateString('en-US', { weekday: 'long' });
+
+  // Holiday status
+  if (HOLIDAYS[dateKey]) {
+    drawerHolidayBanner.style.display = "block";
+    drawerHolidayText.textContent = HOLIDAYS[dateKey];
+  } else {
+    drawerHolidayBanner.style.display = "none";
+  }
+
+  renderDrawerEvents();
+
+  drawerOverlay.classList.add("active");
+  eventDrawer.classList.add("active");
+  setTimeout(() => eventTitleInput.focus(), 150);
+}
+
+function closeDrawer() {
+  drawerOverlay.classList.remove("active");
+  eventDrawer.classList.remove("active");
+  addEventForm.reset();
+}
+
+function renderDrawerEvents() {
+  const dayEvents = events[selectedDateStr] || [];
+
+  if (dayEvents.length === 0) {
+    drawerEventItems.innerHTML = `<div class="no-events-msg">No events scheduled for this day yet. Fill the form below to plan.</div>`;
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  dayEvents.forEach(item => {
+    const itemDiv = document.createElement("div");
+    itemDiv.className = "event-item";
+
+    const catClass = 'cat-' + (item.category || 'Meeting');
+    const timeHTML = item.time ? `<span class="event-time-badge"><i class="fa-regular fa-clock"></i> ${formatTime(item.time)}</span>` : '';
+    const catHTML = item.category ? `<span class="cat-badge ${catClass}">${escapeHTML(item.category)}</span>` : '';
+    const descHTML = item.description ? `<div class="event-desc-text">${escapeHTML(item.description)}</div>` : '';
+
+    itemDiv.innerHTML = `
+      <div class="event-details" style="flex-grow: 1;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span class="event-text" style="font-weight: 600;">${escapeHTML(item.title)}</span>
+        </div>
+        <div class="event-meta">
+          ${catHTML}
+          ${timeHTML}
+        </div>
+        ${descHTML}
+      </div>
+      <button class="delete-event-btn" data-id="${item.id}" title="Delete event">
+        <i class="fa-solid fa-trash-can"></i>
+      </button>
+    `;
+
+    itemDiv.querySelector(".delete-event-btn").addEventListener("click", () => deleteEvent(item.id));
+    fragment.appendChild(itemDiv);
+  });
+
+  drawerEventItems.innerHTML = "";
+  drawerEventItems.appendChild(fragment);
+}
+
+// Add Event Handler
+function handleAddEvent(e) {
+  e.preventDefault();
+  
+  const title = eventTitleInput.value.trim();
+  if (!title) return;
+
+  const time = eventTimeInput ? eventTimeInput.value : "";
+  const category = eventCategoryInput ? eventCategoryInput.value : "Meeting";
+  const description = eventDescriptionInput ? eventDescriptionInput.value.trim() : "";
+
+  if (!events[selectedDateStr]) {
+    events[selectedDateStr] = [];
+  }
+
+  const newEvent = {
+    id: 'evt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9),
+    title: title,
+    time: time,
+    category: category,
+    description: description,
+    created_at: new Date().toISOString()
+  };
+
+  events[selectedDateStr].push(newEvent);
+  
+  saveState();
+  renderDrawerEvents();
+  renderCalendar();
+
+  addEventForm.reset();
+  eventTitleInput.focus();
+}
+
+function deleteEvent(eventId) {
+  if (!events[selectedDateStr]) return;
+
+  events[selectedDateStr] = events[selectedDateStr].filter(item => item.id !== eventId);
+  
+  if (events[selectedDateStr].length === 0) {
+    delete events[selectedDateStr];
+  }
+
+  saveState();
+  renderDrawerEvents();
+  renderCalendar();
+}
+
+// Sync with GitHub events.json
+async function syncWithGitHub(showNotice = false) {
+  await loadEventsFromJSON();
+  renderCalendar();
+  if (showNotice) {
+    alert("Synced! Latest events loaded from events.json.");
+  }
+}
+
+// GitHub Modal Handlers
+function openGitHubModal() {
+  githubModalOverlay.classList.add("active");
+}
+
+function closeGitHubModal() {
+  githubModalOverlay.classList.remove("active");
+}
+
+function saveGitHubConfig() {
+  const repo = ghRepoInput.value.trim();
+  const token = ghTokenInput.value.trim();
+  
+  if (!repo) {
+    alert("Please enter a repository name (e.g. owner/repo).");
+    return;
+  }
+
+  localStorage.setItem("gh_repo_name", repo);
+  if (token) {
+    localStorage.setItem("gh_pat_token", token);
+    alert("GitHub settings saved! Changes to events will now auto-commit directly to GitHub.");
+  } else {
+    localStorage.removeItem("gh_pat_token");
+    alert("Repository saved. Add a PAT token if you want automatic browser-to-GitHub commits.");
+  }
+
+  closeGitHubModal();
+  saveState();
+}
+
+function clearGitHubConfig() {
+  localStorage.removeItem("gh_pat_token");
+  ghTokenInput.value = "";
+  alert("GitHub Token cleared.");
+}
+
+// LocalStorage & GitHub API Persistence
+async function saveState() {
+  const jsonStr = JSON.stringify(events, null, 2);
+  localStorage.setItem("calendar_2026_events", jsonStr);
+
+  const ghToken = localStorage.getItem("gh_pat_token");
+  const ghRepo = localStorage.getItem("gh_repo_name") || "ahmadzabilalbar/cal";
+
+  if (ghToken) {
+    if (jsonBadge) {
+      jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Committing to GH...`;
+    }
+    try {
+      await pushToGitHubAPI(ghRepo, ghToken, jsonStr);
+      if (jsonBadge) {
+        jsonBadge.innerHTML = `<i class="fa-brands fa-github"></i> Pushed to GitHub`;
+        jsonBadge.style.color = "#34d399";
+      }
+    } catch (ghErr) {
+      console.error("GitHub API commit error:", ghErr);
+      if (jsonBadge) {
+        jsonBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> GH Error (Local Saved)`;
+      }
+    }
+  } else if (jsonBadge) {
+    jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Saved (Local)`;
+    jsonBadge.style.color = "#34d399";
+  }
+}
+
+async function pushToGitHubAPI(repo, token, contentStr) {
+  const url = `https://api.github.com/repos/${repo}/contents/events.json`;
+  
+  let sha = "";
+  try {
+    const getRes = await fetch(url, {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (getRes.ok) {
+      const fileData = await getRes.json();
+      sha = fileData.sha;
+    }
+  } catch (e) {}
+
+  const encodedContent = btoa(unescape(encodeURIComponent(contentStr)));
+
+  const bodyPayload = {
+    message: "Update events.json via Calendar web app",
+    content: encodedContent
+  };
+  if (sha) bodyPayload.sha = sha;
+
+  const putRes = await fetch(url, {
+    method: "PUT",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(bodyPayload)
+  });
+
+  if (!putRes.ok) {
+    const errData = await putRes.json();
+    throw new Error(errData.message || "Failed to commit to GitHub API");
+  }
+}
+
+// Global Search & Filtering
+function handleSearch() {
+  const query = globalSearchInput.value.trim().toLowerCase();
+  if (!query) return;
+
+  searchResultsContainer.innerHTML = "";
+  let matches = [];
+
+  // Search holidays
+  Object.keys(HOLIDAYS).forEach(dateKey => {
+    const holidayName = HOLIDAYS[dateKey];
+    if (holidayName.toLowerCase().includes(query)) {
+      matches.push({
+        date: dateKey,
+        title: holidayName,
+        type: "holiday"
+      });
+    }
+  });
+
+  // Search user events
+  Object.keys(events).forEach(dateKey => {
+    events[dateKey].forEach(evt => {
+      const matchTitle = evt.title && evt.title.toLowerCase().includes(query);
+      const matchCategory = evt.category && evt.category.toLowerCase().includes(query);
+      const matchDesc = evt.description && evt.description.toLowerCase().includes(query);
+      if (matchTitle || matchCategory || matchDesc) {
+        matches.push({
+          date: dateKey,
+          title: evt.title,
+          time: evt.time,
+          category: evt.category,
+          description: evt.description,
+          type: "event",
+          id: evt.id
+        });
+      }
+    });
+  });
+
+  if (matches.length > 0) {
+    matches.sort((a, b) => a.date.localeCompare(b.date));
+    const fragment = document.createDocumentFragment();
+
+    matches.forEach(match => {
+      const matchDiv = document.createElement("div");
+      matchDiv.className = "search-result-item";
+      matchDiv.setAttribute("data-date", match.date);
+      
+      const [y, m, d] = match.date.split("-").map(Number);
+      const dateLabel = new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const catPill = match.category ? `<span class="cat-badge cat-${match.category}" style="margin-left:8px; font-size:0.65rem;">${escapeHTML(match.category)}</span>` : '';
+
+      matchDiv.innerHTML = `
+        <div>
+          <span class="result-date-badge">${dateLabel}</span>
+          ${catPill}
+          <span style="margin-left: 10px; font-size: 0.85rem; font-weight: 500;">${escapeHTML(match.title)}</span>
+          ${match.description ? `<div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">${escapeHTML(match.description)}</div>` : ''}
+        </div>
+        <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 400; color: ${match.type === 'holiday' ? '#fbbf24' : 'var(--accent-color)'};">
+          <i class="${match.type === 'holiday' ? 'fa-solid fa-umbrella-beach' : 'fa-regular fa-calendar-check'}"></i> ${match.type}
+        </span>
+      `;
+
+      fragment.appendChild(matchDiv);
+    });
+
+    searchResultsContainer.appendChild(fragment);
+  } else {
+    searchResultsContainer.innerHTML = `<div style="text-align:center; padding:3rem; color:var(--text-muted);">No matching holidays or events found for "${escapeHTML(query)}".</div>`;
+  }
+
+  openSearchModal();
+}
+
+function openSearchModal() {
+  searchModalOverlay.classList.add("active");
+}
+
+function closeSearchModal() {
+  searchModalOverlay.classList.remove("active");
+  globalSearchInput.value = "";
+}
+
+// Export Events JSON File
+function exportEvents() {
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(events, null, 2));
+  const downloadAnchor = document.createElement('a');
+  downloadAnchor.setAttribute("href", dataStr);
+  downloadAnchor.setAttribute("download", `events.json`);
+  document.body.appendChild(downloadAnchor);
+  downloadAnchor.click();
+  downloadAnchor.remove();
+}
+
+// Import Events JSON File
+function importEvents(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const parsed = JSON.parse(evt.target.result);
+      if (typeof parsed === 'object' && !Array.isArray(parsed)) {
+        events = parsed;
+        saveState();
+        renderCalendar();
+        alert("All event details imported successfully into JSON store!");
+      } else {
+        alert("Invalid JSON format for events.");
+      }
+    } catch (err) {
+      alert("Error parsing JSON file: " + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+// Helpers & Utilities
+function escapeHTML(str) {
+  return String(str).replace(/[&<>'"]/g, 
+    tag => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      "'": '&#39;',
+      '"': '&quot;'
+    }[tag] || tag)
+  );
+}
+
+function formatTime(timeStr) {
+  if (!timeStr) return "";
+  const [hStr, mStr] = timeStr.split(":");
+  let h = parseInt(hStr, 10);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12;
+  h = h ? h : 12;
+  return `${h}:${mStr} ${ampm}`;
+}
+
+// Run init on DOMContentLoaded
+window.addEventListener("DOMContentLoaded", init);
