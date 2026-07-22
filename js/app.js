@@ -850,8 +850,6 @@ function exportEvents() {
   downloadAnchor.remove();
 }
 
-}
-
 // Helpers & Utilities
 function escapeHTML(str) {
   return String(str).replace(/[&<>'"]/g, 
