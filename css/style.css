@@ -941,14 +941,16 @@ header {
   background: transparent;
   border: none;
   color: var(--text-muted);
-  padding: 0.35rem 0.75rem;
-  font-size: 0.8rem;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 0.9rem;
   font-weight: 500;
   border-radius: 7px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: center;
   transition: all 0.2s ease;
 }
 .view-btn:hover {
