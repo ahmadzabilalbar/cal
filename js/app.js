@@ -37,6 +37,11 @@ const HOLIDAYS = {
 // State Variables
 let events = {}; // Key: "YYYY-MM-DD", Value: [{ id: "", title: "", time: "" }]
 let selectedDateStr = ""; // Currently active date string for the drawer
+let currentViewMode = localStorage.getItem("calendar_view_mode") || "year"; // 'year', 'month', 'week'
+let currentViewDate = (function() {
+  const now = new Date();
+  return now.getFullYear() === YEAR ? now : new Date(YEAR, 6, 22);
+})();
 
 // Category Management State
 let categories = [
@@ -49,6 +54,16 @@ let categories = [
 
 // Cached DOM Elements
 const yearGridContainer = document.getElementById("year-grid-container");
+const monthViewContainer = document.getElementById("month-view-container");
+const weekViewContainer = document.getElementById("week-view-container");
+const viewModeToggle = document.getElementById("view-mode-toggle");
+const viewNavBar = document.getElementById("view-nav-bar");
+const viewPeriodLabel = document.getElementById("view-period-label");
+const btnNavPrev = document.getElementById("btn-nav-prev");
+const btnNavNext = document.getElementById("btn-nav-next");
+const btnNavToday = document.getElementById("btn-nav-today");
+const monthSelectDropdown = document.getElementById("month-select-dropdown");
+
 const drawerOverlay = document.getElementById("drawer-overlay");
 const eventDrawer = document.getElementById("event-drawer");
 const drawerCloseBtn = document.getElementById("drawer-close-btn");
@@ -128,14 +143,37 @@ async function init() {
   // Async load event details from JSON
   await loadEventsFromJSON();
 
-  // Render the fluid calendar grid using batched DOM operations
-  renderCalendar();
+  // Render active view mode (Year, Month, or Week)
+  renderView();
 
   // Attach Optimized Event Listeners (using Event Delegation where applicable)
   setupEventListeners();
 }
 
 function setupEventListeners() {
+  // View Mode Toggle Listeners
+  if (viewModeToggle) {
+    viewModeToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest(".view-btn");
+      if (btn) {
+        const mode = btn.getAttribute("data-view");
+        if (mode) setViewMode(mode);
+      }
+    });
+  }
+
+  // Navigation Bar Listeners
+  if (btnNavPrev) btnNavPrev.addEventListener("click", navigatePrev);
+  if (btnNavNext) btnNavNext.addEventListener("click", navigateNext);
+  if (btnNavToday) btnNavToday.addEventListener("click", jumpToToday);
+  if (monthSelectDropdown) {
+    monthSelectDropdown.addEventListener("change", (e) => {
+      const m = parseInt(e.target.value, 10);
+      currentViewDate = new Date(currentViewDate.getFullYear(), m, 1);
+      renderView();
+    });
+  }
+
   // Event Delegation for Day Cell clicks on the entire Year Grid container
   yearGridContainer.addEventListener("click", (e) => {
     const dayCell = e.target.closest(".day-cell:not(.empty-cell)");
@@ -152,6 +190,9 @@ function setupEventListeners() {
       const dateKey = item.getAttribute("data-date");
       if (dateKey) {
         closeSearchModal();
+        const [y, m, d] = dateKey.split("-").map(Number);
+        currentViewDate = new Date(y, m - 1, d);
+        renderView();
         openDrawer(dateKey);
         const dayEl = document.querySelector(`[data-date="${dateKey}"]`);
         if (dayEl) {
@@ -466,6 +507,92 @@ function formatDateKey(year, monthIndex, day) {
   return `${year}-${mm}-${dd}`;
 }
 
+// View Switching & Mode Routing
+function setViewMode(mode) {
+  currentViewMode = mode;
+  localStorage.setItem("calendar_view_mode", mode);
+  renderView();
+}
+
+function renderView() {
+  if (viewModeToggle) {
+    viewModeToggle.querySelectorAll(".view-btn").forEach(btn => {
+      const v = btn.getAttribute("data-view");
+      if (v === currentViewMode) btn.classList.add("active");
+      else btn.classList.remove("active");
+    });
+  }
+
+  if (currentViewMode === "year") {
+    if (viewNavBar) viewNavBar.style.display = "none";
+    if (yearGridContainer) yearGridContainer.style.display = "grid";
+    if (monthViewContainer) monthViewContainer.style.display = "none";
+    if (weekViewContainer) weekViewContainer.style.display = "none";
+    renderYearView();
+  } else if (currentViewMode === "month") {
+    if (viewNavBar) viewNavBar.style.display = "flex";
+    if (monthSelectDropdown) {
+      monthSelectDropdown.style.display = "inline-block";
+      monthSelectDropdown.value = currentViewDate.getMonth();
+    }
+    if (yearGridContainer) yearGridContainer.style.display = "none";
+    if (monthViewContainer) monthViewContainer.style.display = "block";
+    if (weekViewContainer) weekViewContainer.style.display = "none";
+
+    if (viewPeriodLabel) {
+      viewPeriodLabel.textContent = `${MONTH_NAMES[currentViewDate.getMonth()]} ${currentViewDate.getFullYear()}`;
+    }
+    renderMonthView();
+  } else if (currentViewMode === "week") {
+    if (viewNavBar) viewNavBar.style.display = "flex";
+    if (monthSelectDropdown) monthSelectDropdown.style.display = "none";
+    if (yearGridContainer) yearGridContainer.style.display = "none";
+    if (monthViewContainer) monthViewContainer.style.display = "none";
+    if (weekViewContainer) weekViewContainer.style.display = "block";
+
+    const startOfWeek = getStartOfWeek(currentViewDate);
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(endOfWeek.getDate() + 6);
+
+    const startStr = startOfWeek.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const endStr = endOfWeek.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    if (viewPeriodLabel) {
+      viewPeriodLabel.textContent = `${startStr} – ${endStr}`;
+    }
+    renderWeekView();
+  }
+}
+
+function navigatePrev() {
+  if (currentViewMode === "month") {
+    currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() - 1, 1);
+  } else if (currentViewMode === "week") {
+    currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth(), currentViewDate.getDate() - 7);
+  }
+  renderView();
+}
+
+function navigateNext() {
+  if (currentViewMode === "month") {
+    currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() + 1, 1);
+  } else if (currentViewMode === "week") {
+    currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth(), currentViewDate.getDate() + 7);
+  }
+  renderView();
+}
+
+function getStartOfWeek(date) {
+  const d = new Date(date);
+  const day = d.getDay();
+  d.setDate(d.getDate() - day);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function renderYearView() {
+  renderCalendar();
+}
+
 // Optimized Batched Calendar Rendering using DocumentFragment
 function renderCalendar() {
   const fragment = document.createDocumentFragment();
@@ -561,6 +688,207 @@ function renderCalendar() {
   yearGridContainer.appendChild(fragment);
 }
 
+function renderMonthView() {
+  if (!monthViewContainer) return;
+  const m = currentViewDate.getMonth();
+  const y = currentViewDate.getFullYear();
+  const systemTodayStr = getSystemTodayString();
+
+  const monthGrid = document.createElement("div");
+  monthGrid.className = "month-view-grid";
+
+  // Weekday Headers
+  const headerGrid = document.createElement("div");
+  headerGrid.className = "month-view-header-grid";
+  WEEKDAY_NAMES.forEach((dayName, idx) => {
+    const dayHeader = document.createElement("div");
+    dayHeader.className = "month-view-header-day" + (idx === 5 || idx === 6 ? " weekend" : "");
+    dayHeader.textContent = dayName;
+    headerGrid.appendChild(dayHeader);
+  });
+  monthGrid.appendChild(headerGrid);
+
+  // Days Grid
+  const daysGrid = document.createElement("div");
+  daysGrid.className = "month-view-days-grid";
+
+  const firstDayIndex = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const prevMonthDays = new Date(y, m, 0).getDate();
+
+  // Blanks for previous month
+  for (let b = firstDayIndex - 1; b >= 0; b--) {
+    const prevDayNum = prevMonthDays - b;
+    const blank = document.createElement("div");
+    blank.className = "month-day-cell empty-cell";
+    blank.style.opacity = "0.3";
+    blank.innerHTML = `<div class="month-day-number"><span>${prevDayNum}</span></div>`;
+    daysGrid.appendChild(blank);
+  }
+
+  // Days of current month
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateKey = formatDateKey(y, m, d);
+    const dayOfWeek = (firstDayIndex + d - 1) % 7;
+    const dayCell = document.createElement("div");
+    let classes = "month-day-cell";
+
+    if (dayOfWeek === 5 || dayOfWeek === 6) classes += " weekend";
+    if (dateKey === systemTodayStr) classes += " today";
+    dayCell.className = classes;
+    dayCell.setAttribute("data-date", dateKey);
+
+    let cellHTML = `<div class="month-day-number">
+      <span>${d}</span>
+      ${dateKey === systemTodayStr ? '<span class="today-pill">TODAY</span>' : ''}
+    </div>`;
+
+    if (HOLIDAYS[dateKey]) {
+      cellHTML += `<div class="month-holiday-badge" title="${escapeHTML(HOLIDAYS[dateKey])}">
+        <i class="fa-solid fa-award"></i> ${escapeHTML(HOLIDAYS[dateKey])}
+      </div>`;
+    }
+
+    const dayEvts = events[dateKey] || [];
+    if (dayEvts.length > 0) {
+      const maxPills = 3;
+      const visibleEvts = dayEvts.slice(0, maxPills);
+      visibleEvts.forEach(evt => {
+        const catObj = categories.find(c => c.name === evt.category);
+        const catColor = catObj ? catObj.color : '#6366f1';
+        const bgRgba = hexToRgba(catColor, 0.2);
+        const timeBadge = evt.time ? formatTime(evt.time) + ' ' : '';
+        cellHTML += `<div class="month-event-pill" style="background:${bgRgba}; color:${catColor};" title="${escapeHTML(evt.title)}">
+          <i class="fa-solid fa-circle" style="font-size:0.45rem; flex-shrink:0;"></i>
+          <span>${timeBadge}${escapeHTML(evt.title)}</span>
+        </div>`;
+      });
+
+      if (dayEvts.length > maxPills) {
+        cellHTML += `<div class="month-more-events">+${dayEvts.length - maxPills} more</div>`;
+      }
+    }
+
+    dayCell.innerHTML = cellHTML;
+    dayCell.addEventListener("click", () => openDrawer(dateKey));
+    daysGrid.appendChild(dayCell);
+  }
+
+  // Trailing blanks for remaining grid cells
+  const totalRendered = firstDayIndex + daysInMonth;
+  const totalCellsNeeded = Math.ceil(totalRendered / 7) * 7;
+  const nextMonthBlanks = totalCellsNeeded - totalRendered;
+  for (let n = 1; n <= nextMonthBlanks; n++) {
+    const blank = document.createElement("div");
+    blank.className = "month-day-cell empty-cell";
+    blank.style.opacity = "0.3";
+    blank.innerHTML = `<div class="month-day-number"><span>${n}</span></div>`;
+    daysGrid.appendChild(blank);
+  }
+
+  monthGrid.appendChild(daysGrid);
+  monthViewContainer.innerHTML = "";
+  monthViewContainer.appendChild(monthGrid);
+}
+
+function renderWeekView() {
+  if (!weekViewContainer) return;
+  const startOfWeek = getStartOfWeek(currentViewDate);
+  const systemTodayStr = getSystemTodayString();
+
+  const weekGrid = document.createElement("div");
+  weekGrid.className = "week-view-grid";
+
+  for (let i = 0; i < 7; i++) {
+    const colDate = new Date(startOfWeek);
+    colDate.setDate(colDate.getDate() + i);
+
+    const year = colDate.getFullYear();
+    const month = colDate.getMonth();
+    const dateNum = colDate.getDate();
+    const dateKey = formatDateKey(year, month, dateNum);
+    const dayOfWeek = colDate.getDay();
+
+    const columnEl = document.createElement("div");
+    let colClasses = "week-day-column";
+    if (dateKey === systemTodayStr) colClasses += " today";
+    columnEl.className = colClasses;
+
+    const dayName = WEEKDAY_NAMES[dayOfWeek];
+    const isWeekend = (dayOfWeek === 5 || dayOfWeek === 6);
+
+    let colHTML = `
+      <div class="week-day-header">
+        <div class="week-day-name ${isWeekend ? 'weekend' : ''}">${dayName}</div>
+        <div class="week-day-date">${dateNum}</div>
+      </div>
+    `;
+
+    if (HOLIDAYS[dateKey]) {
+      colHTML += `
+        <div class="week-holiday-banner" title="${escapeHTML(HOLIDAYS[dateKey])}">
+          <i class="fa-solid fa-award"></i> ${escapeHTML(HOLIDAYS[dateKey])}
+        </div>
+      `;
+    }
+
+    colHTML += `<div class="week-events-list">`;
+    const dayEvts = events[dateKey] || [];
+    if (dayEvts.length > 0) {
+      dayEvts.forEach(evt => {
+        const catObj = categories.find(c => c.name === evt.category);
+        const catColor = catObj ? catObj.color : '#6366f1';
+        const safeCat = evt.category || 'Meeting';
+        const timeHTML = evt.time ? `<span class="event-time-badge"><i class="fa-regular fa-clock"></i> ${formatTime(evt.time)}</span>` : '';
+        const catBadge = `<span class="cat-badge cat-${safeCat.replace(/\s+/g, '_')}">${escapeHTML(safeCat)}</span>`;
+        const descHTML = evt.description ? `<div style="font-size:0.72rem; color:var(--text-muted); text-overflow:ellipsis; overflow:hidden; white-space:nowrap; margin-top:2px;">${escapeHTML(evt.description)}</div>` : '';
+
+        colHTML += `
+          <div class="week-event-card" style="border-left: 3px solid ${catColor};" data-date="${dateKey}" data-id="${evt.id}">
+            <div class="week-event-title">${escapeHTML(evt.title)}</div>
+            <div class="week-event-meta">
+              ${catBadge}
+              ${timeHTML}
+            </div>
+            ${descHTML}
+          </div>
+        `;
+      });
+    } else {
+      colHTML += `<div style="font-size:0.75rem; color:var(--text-muted); text-align:center; padding:1.5rem 0.5rem; font-style:italic;">No events</div>`;
+    }
+    colHTML += `</div>`;
+
+    colHTML += `
+      <button class="week-add-event-btn" data-date="${dateKey}">
+        <i class="fa-solid fa-plus"></i> Add Event
+      </button>
+    `;
+
+    columnEl.innerHTML = colHTML;
+
+    columnEl.querySelectorAll(".week-event-card").forEach(card => {
+      card.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openDrawer(dateKey);
+      });
+    });
+
+    const addBtn = columnEl.querySelector(".week-add-event-btn");
+    if (addBtn) {
+      addBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openDrawer(dateKey);
+      });
+    }
+
+    weekGrid.appendChild(columnEl);
+  }
+
+  weekViewContainer.innerHTML = "";
+  weekViewContainer.appendChild(weekGrid);
+}
+
 // Get system's today string in YYYY-MM-DD format
 function getSystemTodayString() {
   const now = new Date();
@@ -570,24 +898,32 @@ function getSystemTodayString() {
   return `${y}-${m}-${d}`;
 }
 
-// Jump directly to today's date card
+// Jump directly to today's date
 function jumpToToday() {
-  const todayStr = getSystemTodayString();
-  let dayElement = document.querySelector(`[data-date="${todayStr}"]`);
-  
-  if (!dayElement) {
-    // Simulation fallback if current year is not 2026
-    const simToday = "2026-07-22";
-    dayElement = document.querySelector(`[data-date="${simToday}"]`);
-  }
+  const now = new Date();
+  currentViewDate = now.getFullYear() === YEAR ? now : new Date(YEAR, 6, 22);
 
-  if (dayElement) {
-    dayElement.scrollIntoView({ behavior: "smooth", block: "center" });
-    dayElement.classList.add("today-flash");
-    openDrawer(dayElement.getAttribute("data-date"));
-    setTimeout(() => dayElement.classList.remove("today-flash"), 1200);
+  if (currentViewMode === "year") {
+    const todayStr = getSystemTodayString();
+    let dayElement = document.querySelector(`[data-date="${todayStr}"]`);
+    
+    if (!dayElement) {
+      const simToday = "2026-07-22";
+      dayElement = document.querySelector(`[data-date="${simToday}"]`);
+    }
+
+    if (dayElement) {
+      dayElement.scrollIntoView({ behavior: "smooth", block: "center" });
+      dayElement.classList.add("today-flash");
+      openDrawer(dayElement.getAttribute("data-date"));
+      setTimeout(() => dayElement.classList.remove("today-flash"), 1200);
+    } else {
+      alert("Today is outside 2026 calendar range.");
+    }
   } else {
-    alert("Today is outside 2026 calendar range.");
+    renderView();
+    const todayStr = getSystemTodayString();
+    openDrawer(todayStr);
   }
 }
 
@@ -691,7 +1027,7 @@ function handleAddEvent(e) {
   
   saveState();
   renderDrawerEvents();
-  renderCalendar();
+  renderView();
 
   addEventForm.reset();
   eventTitleInput.focus();
@@ -727,13 +1063,13 @@ function deleteEvent(eventId) {
 
   saveState();
   renderDrawerEvents();
-  renderCalendar();
+  renderView();
 }
 
 // Sync with GitHub events.json
 async function syncWithGitHub(showNotice = false) {
   await loadEventsFromJSON();
-  renderCalendar();
+  renderView();
   if (showNotice) {
     alert("Synced! Latest events loaded from events.json.");
   }
@@ -1216,7 +1552,7 @@ function updateCategory(id, newName, newColor) {
   }
 
   saveCategories();
-  renderCalendar();
+  renderView();
   if (eventDrawer && eventDrawer.classList.contains("active")) {
     renderDrawerEvents();
   }
