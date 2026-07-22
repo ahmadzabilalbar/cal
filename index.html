@@ -956,20 +956,27 @@
       </div>
       <div class="modal-body" style="display:flex; flex-direction:column; gap:1rem; padding-top:0.5rem;">
         <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.4;">
-          Optional: Provide a GitHub Personal Access Token (PAT) to enable <strong>automatic commit & push</strong> of events directly to <code>events.json</code> in your GitHub repository from the browser!
+          Enable <strong>automatic GitHub auto-sync</strong>: Enter your GitHub Personal Access Token (PAT) below. When you add or delete events, changes are automatically committed and pushed directly to <code>events.json</code> in your repository!
         </p>
+        <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2); padding: 0.75rem; border-radius: 8px; font-size: 0.8rem; line-height: 1.4;">
+          <i class="fa-solid fa-key" style="color:var(--accent-color); margin-right: 4px;"></i>
+          <strong>Don't have a token yet?</strong><br>
+          <a href="https://github.com/settings/tokens/new?description=Calendar%20App%20Auto%20Sync&scopes=repo" target="_blank" style="color:var(--accent-color); font-weight: 500; text-decoration: underline;">
+            Click here to generate a GitHub Token (with 'repo' scope) <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </a>
+        </div>
         <div class="form-group">
           <label for="gh-repo-input">GitHub Repository (owner/repo)</label>
           <input type="text" id="gh-repo-input" class="form-input" placeholder="ahmadzabilalbar/cal" value="ahmadzabilalbar/cal">
         </div>
         <div class="form-group">
           <label for="gh-token-input">GitHub Personal Access Token (PAT)</label>
-          <input type="password" id="gh-token-input" class="form-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
-          <span style="font-size:0.72rem; color:var(--text-muted); margin-top:0.25rem;">Token requires <code>repo</code> or <code>contents:write</code> scope. Stored locally in your browser.</span>
+          <input type="password" id="gh-token-input" class="form-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+          <span style="font-size:0.72rem; color:var(--text-muted); margin-top:0.25rem;">Token is stored safely in your local browser storage.</span>
         </div>
         <div style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:0.5rem;">
           <button class="btn" id="gh-token-clear-btn" type="button"><i class="fa-solid fa-trash"></i> Clear Token</button>
-          <button class="btn btn-primary" id="gh-token-save-btn" type="button"><i class="fa-solid fa-save"></i> Save Settings</button>
+          <button class="btn btn-primary" id="gh-token-save-btn" type="button"><i class="fa-solid fa-cloud-arrow-up"></i> Enable Auto-Sync</button>
         </div>
       </div>
     </div>
