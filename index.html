@@ -615,6 +615,70 @@
       border-color: var(--accent-color);
     }
 
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .event-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-top: 0.25rem;
+      flex-wrap: wrap;
+    }
+
+    .event-time-badge {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .cat-badge {
+      font-size: 0.68rem;
+      font-weight: 500;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .cat-Meeting { background: rgba(99, 102, 241, 0.2); color: #818cf8; }
+    .cat-Work { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+    .cat-Personal { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .cat-Important { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .cat-Task { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+
+    .event-desc-text {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+      line-height: 1.35;
+      background: rgba(0, 0, 0, 0.15);
+      padding: 0.4rem 0.5rem;
+      border-radius: 6px;
+      border-left: 2px solid var(--accent-color);
+    }
+
+    .json-badge {
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.4rem 0.75rem;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.3s ease;
+    }
+
     /* Modal for Event Search / Global list */
     .modal-overlay {
       position: fixed;
@@ -785,8 +849,9 @@
           <i class="fa-solid fa-magnifying-glass"></i>
           <input type="text" class="search-input" id="global-search" placeholder="Search events or holidays...">
         </div>
-        <button class="btn" id="btn-export" title="Export events JSON"><i class="fa-solid fa-file-export"></i> Export</button>
-        <button class="btn" id="btn-import" title="Import events JSON"><i class="fa-solid fa-file-import"></i> Import</button>
+        <span class="json-badge" id="json-badge" title="Event details saved in JSON format"><i class="fa-solid fa-file-code"></i> JSON Active</span>
+        <button class="btn" id="btn-export" title="Export events JSON file"><i class="fa-solid fa-file-export"></i> Export JSON</button>
+        <button class="btn" id="btn-import" title="Import events JSON file"><i class="fa-solid fa-file-import"></i> Import JSON</button>
         <input type="file" id="import-file-input" style="display:none" accept=".json">
         <button class="btn btn-primary" id="btn-today"><i class="fa-solid fa-crosshairs"></i> Jump to Today</button>
         <button class="btn theme-toggle-btn" id="theme-toggle" title="Toggle Theme">
@@ -833,12 +898,32 @@
 
       <!-- Add Event Form -->
       <form class="add-event-form" id="add-event-form">
-        <h3><i class="fa-solid fa-plus"></i> Add Event</h3>
+        <h3><i class="fa-solid fa-plus"></i> Add Event Details</h3>
         <div class="form-group">
-          <label for="event-title">Event Title</label>
+          <label for="event-title">Event Title *</label>
           <input type="text" id="event-title" class="form-input" placeholder="e.g. Meeting with Governor, Project Review" required>
         </div>
-        <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;"><i class="fa-solid fa-save"></i> Save Event</button>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="event-time">Time</label>
+            <input type="time" id="event-time" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="event-category">Category</label>
+            <select id="event-category" class="form-input">
+              <option value="Meeting">Meeting</option>
+              <option value="Work">Work</option>
+              <option value="Personal">Personal</option>
+              <option value="Important">Important</option>
+              <option value="Task">Task</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="event-description">Description / Notes</label>
+          <textarea id="event-description" class="form-input" rows="2" placeholder="Add detailed event description..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top: 0.3rem;"><i class="fa-solid fa-floppy-disk"></i> Save Event (JSON)</button>
       </form>
     </div>
   </div>
@@ -909,6 +994,10 @@
     const drawerEventItems = document.getElementById("drawer-event-items");
     const addEventForm = document.getElementById("add-event-form");
     const eventTitleInput = document.getElementById("event-title");
+    const eventTimeInput = document.getElementById("event-time");
+    const eventCategoryInput = document.getElementById("event-category");
+    const eventDescriptionInput = document.getElementById("event-description");
+    const jsonBadge = document.getElementById("json-badge");
     
     const themeToggle = document.getElementById("theme-toggle");
     const globalSearchInput = document.getElementById("global-search");
@@ -922,21 +1011,13 @@
     const importFileInput = document.getElementById("import-file-input");
 
     // Initialize application
-    function init() {
-      // Load events from LocalStorage
-      const savedEvents = localStorage.getItem("calendar_2026_events");
-      if (savedEvents) {
-        try {
-          events = JSON.parse(savedEvents);
-        } catch (e) {
-          console.error("Failed to parse events", e);
-          events = {};
-        }
-      }
-
+    async function init() {
       // Load Theme Preference
       const savedTheme = localStorage.getItem("calendar_theme") || "dark";
       setTheme(savedTheme);
+
+      // Async load event details from JSON
+      await loadEventsFromJSON();
 
       // Render the fluid calendar grid
       renderCalendar();
@@ -956,6 +1037,47 @@
       btnExport.addEventListener("click", exportEvents);
       btnImport.addEventListener("click", () => importFileInput.click());
       importFileInput.addEventListener("change", importEvents);
+    }
+
+    // Load Events from events.json or fallback to localStorage
+    async function loadEventsFromJSON() {
+      if (jsonBadge) {
+        jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Loading JSON...`;
+      }
+      let loaded = false;
+      try {
+        const response = await fetch("events.json?" + new Date().getTime());
+        if (response.ok) {
+          const data = await response.json();
+          if (data && typeof data === "object" && !Array.isArray(data)) {
+            events = data;
+            localStorage.setItem("calendar_2026_events", JSON.stringify(events));
+            loaded = true;
+            if (jsonBadge) {
+              jsonBadge.innerHTML = `<i class="fa-solid fa-check"></i> JSON Loaded`;
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("Could not fetch events.json directly, checking fallback", err);
+      }
+
+      if (!loaded) {
+        const savedEvents = localStorage.getItem("calendar_2026_events");
+        if (savedEvents) {
+          try {
+            events = JSON.parse(savedEvents);
+            if (jsonBadge) {
+              jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Active`;
+            }
+          } catch (e) {
+            console.error("Failed to parse events JSON", e);
+            events = {};
+          }
+        } else if (jsonBadge) {
+          jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Ready`;
+        }
+      }
     }
 
     // Theme Management
@@ -1180,16 +1302,28 @@
       dayEvents.forEach(item => {
         const itemDiv = document.createElement("div");
         itemDiv.className = "event-item";
+
+        const catClass = 'cat-' + (item.category || 'Meeting');
+        const timeHTML = item.time ? `<span class="event-time-badge"><i class="fa-regular fa-clock"></i> ${formatTime(item.time)}</span>` : '';
+        const catHTML = item.category ? `<span class="cat-badge ${catClass}">${escapeHTML(item.category)}</span>` : '';
+        const descHTML = item.description ? `<div class="event-desc-text">${escapeHTML(item.description)}</div>` : '';
+
         itemDiv.innerHTML = `
-          <div class="event-details">
-            <span class="event-text">${escapeHTML(item.title)}</span>
+          <div class="event-details" style="flex-grow: 1;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span class="event-text" style="font-weight: 600;">${escapeHTML(item.title)}</span>
+            </div>
+            <div class="event-meta">
+              ${catHTML}
+              ${timeHTML}
+            </div>
+            ${descHTML}
           </div>
           <button class="delete-event-btn" data-id="${item.id}" title="Delete event">
             <i class="fa-solid fa-trash-can"></i>
           </button>
         `;
 
-        // Delete button listener
         itemDiv.querySelector(".delete-event-btn").addEventListener("click", () => deleteEvent(item.id));
         drawerEventItems.appendChild(itemDiv);
       });
@@ -1200,8 +1334,11 @@
       e.preventDefault();
       
       const title = eventTitleInput.value.trim();
-      
       if (!title) return;
+
+      const time = eventTimeInput ? eventTimeInput.value : "";
+      const category = eventCategoryInput ? eventCategoryInput.value : "Meeting";
+      const description = eventDescriptionInput ? eventDescriptionInput.value.trim() : "";
 
       if (!events[selectedDateStr]) {
         events[selectedDateStr] = [];
@@ -1209,18 +1346,22 @@
 
       const newEvent = {
         id: 'evt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
-        title: title
+        title: title,
+        time: time,
+        category: category,
+        description: description,
+        created_at: new Date().toISOString()
       };
 
       events[selectedDateStr].push(newEvent);
       
-      // Save state
+      // Save state to JSON
       saveState();
 
       // Refresh drawer details
       renderDrawerEvents();
       
-      // Refresh general Calendar view to draw glowing indicator dots
+      // Refresh general Calendar view
       renderCalendar();
       updateDashboardStats();
 
@@ -1244,8 +1385,36 @@
       updateDashboardStats();
     }
 
-    function saveState() {
-      localStorage.setItem("calendar_2026_events", JSON.stringify(events));
+    // Save JSON state locally & send to PHP backend endpoint
+    async function saveState() {
+      const jsonStr = JSON.stringify(events, null, 2);
+      localStorage.setItem("calendar_2026_events", jsonStr);
+
+      if (jsonBadge) {
+        jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving JSON...`;
+      }
+
+      try {
+        const response = await fetch("save_events.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: jsonStr
+        });
+        if (response.ok) {
+          if (jsonBadge) {
+            jsonBadge.innerHTML = `<i class="fa-solid fa-check"></i> JSON Saved`;
+            jsonBadge.style.color = "#34d399";
+          }
+        } else {
+          if (jsonBadge) {
+            jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Local`;
+          }
+        }
+      } catch (err) {
+        if (jsonBadge) {
+          jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Local`;
+        }
+      }
     }
 
     // Global Search & Filtering
@@ -1270,14 +1439,19 @@
         }
       });
 
-      // 2. Search user events
+      // 2. Search user events (title, category, description)
       Object.keys(events).forEach(dateKey => {
         events[dateKey].forEach(evt => {
-          if (evt.title.toLowerCase().includes(query)) {
+          const matchTitle = evt.title && evt.title.toLowerCase().includes(query);
+          const matchCategory = evt.category && evt.category.toLowerCase().includes(query);
+          const matchDesc = evt.description && evt.description.toLowerCase().includes(query);
+          if (matchTitle || matchCategory || matchDesc) {
             matches.push({
               date: dateKey,
               title: evt.title,
               time: evt.time,
+              category: evt.category,
+              description: evt.description,
               type: "event",
               id: evt.id
             });
@@ -1296,11 +1470,14 @@
           
           const [y, m, d] = match.date.split("-").map(Number);
           const dateLabel = new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          const catPill = match.category ? `<span class="cat-badge cat-${match.category}" style="margin-left:8px; font-size:0.65rem;">${escapeHTML(match.category)}</span>` : '';
 
           matchDiv.innerHTML = `
             <div>
               <span class="result-date-badge">${dateLabel}</span>
-              <span style="margin-left: 10px; font-size: 0.85rem; font-weight: 400;">${escapeHTML(match.title)}</span>
+              ${catPill}
+              <span style="margin-left: 10px; font-size: 0.85rem; font-weight: 500;">${escapeHTML(match.title)}</span>
+              ${match.description ? `<div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">${escapeHTML(match.description)}</div>` : ''}
             </div>
             <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 400; color: ${match.type === 'holiday' ? '#fbbf24' : 'var(--accent-color)'};">
               <i class="${match.type === 'holiday' ? 'fa-solid fa-umbrella-beach' : 'fa-regular fa-calendar-check'}"></i> ${match.type}
@@ -1340,7 +1517,7 @@
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(events, null, 2));
       const downloadAnchor = document.createElement('a');
       downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", `calendar_2026_events_backup.json`);
+      downloadAnchor.setAttribute("download", `events.json`);
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
@@ -1355,18 +1532,17 @@
       reader.onload = function(evt) {
         try {
           const parsed = JSON.parse(evt.target.result);
-          // Simple validation check
           if (typeof parsed === 'object' && !Array.isArray(parsed)) {
             events = parsed;
             saveState();
             renderCalendar();
             updateDashboardStats();
-            alert("Events imported successfully!");
+            alert("All event details imported successfully into JSON store!");
           } else {
-            alert("Invalid calendar data format.");
+            alert("Invalid JSON format for events.");
           }
         } catch (err) {
-          alert("Error parsing backup file: " + err.message);
+          alert("Error parsing JSON file: " + err.message);
         }
       };
       reader.readAsText(file);
