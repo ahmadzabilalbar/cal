@@ -1491,32 +1491,11 @@
       alert("GitHub Token cleared.");
     }
 
-    // Save JSON state locally, send to PHP endpoint, and commit to GitHub API if PAT token set
+    // Pure JavaScript State Manager: LocalStorage & GitHub API
     async function saveState() {
       const jsonStr = JSON.stringify(events, null, 2);
       localStorage.setItem("calendar_2026_events", jsonStr);
 
-      if (jsonBadge) {
-        jsonBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving JSON...`;
-      }
-
-      let phpSaved = false;
-      try {
-        const response = await fetch("save_events.php", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: jsonStr
-        });
-        if (response.ok) {
-          phpSaved = true;
-          if (jsonBadge) {
-            jsonBadge.innerHTML = `<i class="fa-solid fa-check"></i> JSON Saved`;
-            jsonBadge.style.color = "#34d399";
-          }
-        }
-      } catch (err) {}
-
-      // If GitHub Token is configured, commit directly to GitHub via REST API
       const ghToken = localStorage.getItem("gh_pat_token");
       const ghRepo = localStorage.getItem("gh_repo_name") || "ahmadzabilalbar/cal";
 
@@ -1532,12 +1511,13 @@
           }
         } catch (ghErr) {
           console.error("GitHub API commit error:", ghErr);
-          if (jsonBadge && !phpSaved) {
-            jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Saved (Local)`;
+          if (jsonBadge) {
+            jsonBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> GH Error (Local Saved)`;
           }
         }
-      } else if (!phpSaved && jsonBadge) {
-        jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Active`;
+      } else if (jsonBadge) {
+        jsonBadge.innerHTML = `<i class="fa-solid fa-file-code"></i> JSON Saved (Local)`;
+        jsonBadge.style.color = "#34d399";
       }
     }
 
