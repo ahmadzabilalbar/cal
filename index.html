@@ -269,55 +269,6 @@
       font-size: 0.9rem;
     }
 
-    /* Info Bar / Stats Card */
-    .dashboard-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 0.6rem;
-      margin-bottom: 0.75rem;
-    }
-
-    .stat-card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-radius: 10px;
-      padding: 0.5rem 0.75rem;
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      box-shadow: var(--card-shadow);
-      transition: transform 0.2s ease;
-    }
-    .stat-card:hover {
-      transform: translateY(-2px);
-    }
-    .stat-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--hover-bg);
-      color: var(--accent-color);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.95rem;
-    }
-    .stat-info h3 {
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--text-muted);
-      font-weight: 400;
-    }
-    .stat-info p {
-      font-size: 0.95rem;
-      font-weight: 500;
-      color: var(--text-main);
-      margin-top: 0.1rem;
-    }
-
     /* Calendar Grid */
     .year-grid {
       display: grid;
@@ -845,37 +796,6 @@
       </div>
     </header>
 
-    <!-- Dashboard/Stats Summary Cards -->
-    <div class="dashboard-bar">
-      <div class="stat-card">
-        <div class="stat-icon">
-          <i class="fa-solid fa-calendar-day"></i>
-        </div>
-        <div class="stat-info">
-          <h3>Current Date</h3>
-          <p id="stat-current-date">July 22, 2026</p>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon">
-          <i class="fa-solid fa-umbrella-beach"></i>
-        </div>
-        <div class="stat-info">
-          <h3>2026 Holidays</h3>
-          <p id="stat-total-holidays">19 Holidays Listed (Kedah & National)</p>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon">
-          <i class="fa-solid fa-list-check"></i>
-        </div>
-        <div class="stat-info">
-          <h3>Your Events</h3>
-          <p id="stat-total-events">0 Scheduled</p>
-        </div>
-      </div>
-    </div>
-
     <!-- Calendar Year Grid -->
     <main class="year-grid" id="year-grid-container">
       <!-- Generated dynamically by Javascript -->
@@ -997,9 +917,6 @@
     const searchModalCloseBtn = document.getElementById("search-modal-close-btn");
     const searchResultsContainer = document.getElementById("search-results-container");
     
-    const statCurrentDate = document.getElementById("stat-current-date");
-    const statTotalHolidays = document.getElementById("stat-total-holidays");
-    const statTotalEvents = document.getElementById("stat-total-events");
     const btnToday = document.getElementById("btn-today");
     const btnExport = document.getElementById("btn-export");
     const btnImport = document.getElementById("btn-import");
@@ -1024,13 +941,6 @@
 
       // Render the fluid calendar grid
       renderCalendar();
-      updateDashboardStats();
-
-      // Display live current date formatted
-      const now = new Date();
-      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-      statCurrentDate.textContent = now.toLocaleDateString('en-US', options);
-      statTotalHolidays.textContent = `${Object.keys(HOLIDAYS).length} Kedah & National Holidays`;
 
       // Event Listeners
       themeToggle.addEventListener("click", toggleTheme);
@@ -1220,16 +1130,7 @@
       }
     }
 
-    // Update the Dashboard indicators
-    function updateDashboardStats() {
-      let count = 0;
-      Object.keys(events).forEach(key => {
-        if (events[key]) {
-          count += events[key].length;
-        }
-      });
-      statTotalEvents.textContent = `${count} Scheduled`;
-    }
+    function updateDashboardStats() {}
 
     // Drawer Management
     function openDrawer(dateKey) {
