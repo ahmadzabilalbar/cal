@@ -154,6 +154,13 @@ function setupEventListeners() {
   });
   ghTokenSaveBtn.addEventListener("click", saveGitHubConfig);
   ghTokenClearBtn.addEventListener("click", clearGitHubConfig);
+  const githubConfigForm = document.getElementById("github-config-form");
+  if (githubConfigForm) {
+    githubConfigForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saveGitHubConfig();
+    });
+  }
 
   btnExport.addEventListener("click", exportEvents);
   btnImport.addEventListener("click", () => importFileInput.click());

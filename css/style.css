@@ -215,6 +215,14 @@ header {
   opacity: 0.95;
   color: var(--text-inverse);
 }
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  font-size: 0.95rem;
+  border-radius: 8px;
+}
 
 .search-container {
   position: relative;
