@@ -37,6 +37,7 @@ const HOLIDAYS = {
 // State Variables
 let events = {}; // Key: "YYYY-MM-DD", Value: [{ id: "", title: "", time: "" }]
 let selectedDateStr = ""; // Currently active date string for the drawer
+let editingEventId = ""; // Currently active event ID being edited
 let currentViewMode = localStorage.getItem("calendar_view_mode") || "year"; // 'year', 'month', 'week'
 let currentViewDate = (function() {
   const now = new Date();
@@ -73,6 +74,9 @@ const drawerHolidayBanner = document.getElementById("drawer-holiday-banner");
 const drawerHolidayText = document.getElementById("drawer-holiday-text");
 const drawerEventItems = document.getElementById("drawer-event-items");
 const addEventForm = document.getElementById("add-event-form");
+const formHeadingTitle = document.getElementById("form-heading-title");
+const btnSaveEvent = document.getElementById("btn-save-event");
+const btnCancelEdit = document.getElementById("btn-cancel-edit");
 const eventTitleInput = document.getElementById("event-title");
 const eventTimeInput = document.getElementById("event-time");
 const eventCategoryInput = document.getElementById("event-category");
@@ -207,6 +211,7 @@ function setupEventListeners() {
   drawerCloseBtn.addEventListener("click", closeDrawer);
   drawerOverlay.addEventListener("click", closeDrawer);
   addEventForm.addEventListener("submit", handleAddEvent);
+  if (btnCancelEdit) btnCancelEdit.addEventListener("click", resetEventForm);
   
   // Debounced search input handler to optimize response latency
   globalSearchInput.addEventListener("input", debounce(handleSearch, 200));
@@ -758,7 +763,7 @@ function renderMonthView() {
         const catColor = catObj ? catObj.color : '#6366f1';
         const bgRgba = hexToRgba(catColor, 0.2);
         const timeBadge = evt.time ? formatTime(evt.time) + ' ' : '';
-        cellHTML += `<div class="month-event-pill" style="background:${bgRgba}; color:${catColor};" title="${escapeHTML(evt.title)}">
+        cellHTML += `<div class="month-event-pill" data-id="${evt.id}" style="background:${bgRgba}; color:${catColor};" title="Edit: ${escapeHTML(evt.title)}">
           <i class="fa-solid fa-circle" style="font-size:0.45rem; flex-shrink:0;"></i>
           <span>${timeBadge}${escapeHTML(evt.title)}</span>
         </div>`;
@@ -770,7 +775,18 @@ function renderMonthView() {
     }
 
     dayCell.innerHTML = cellHTML;
-    dayCell.addEventListener("click", () => openDrawer(dateKey));
+
+    // Attach Day cell & Event pill click handlers
+    dayCell.addEventListener("click", (e) => {
+      const pill = e.target.closest(".month-event-pill");
+      openDrawer(dateKey);
+      if (pill) {
+        const evtId = pill.getAttribute("data-id");
+        const evtObj = (events[dateKey] || []).find(item => item.id === evtId);
+        if (evtObj) startEditEvent(evtObj);
+      }
+    });
+
     daysGrid.appendChild(dayCell);
   }
 
@@ -871,6 +887,9 @@ function renderWeekView() {
       card.addEventListener("click", (e) => {
         e.stopPropagation();
         openDrawer(dateKey);
+        const evtId = card.getAttribute("data-id");
+        const evtObj = (events[dateKey] || []).find(item => item.id === evtId);
+        if (evtObj) startEditEvent(evtObj);
       });
     });
 
@@ -954,7 +973,32 @@ function openDrawer(dateKey) {
 function closeDrawer() {
   drawerOverlay.classList.remove("active");
   eventDrawer.classList.remove("active");
+  resetEventForm();
+}
+
+function startEditEvent(item) {
+  editingEventId = item.id;
+  eventTitleInput.value = item.title || "";
+  eventTimeInput.value = item.time || "";
+  if (item.category && categories.some(c => c.name === item.category)) {
+    eventCategoryInput.value = item.category;
+  }
+  eventDescriptionInput.value = item.description || "";
+
+  if (formHeadingTitle) formHeadingTitle.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Edit Event Details`;
+  if (btnSaveEvent) btnSaveEvent.innerHTML = `<i class="fa-solid fa-check"></i> Update Event`;
+  if (btnCancelEdit) btnCancelEdit.style.display = "inline-flex";
+
+  eventTitleInput.focus();
+  eventTitleInput.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function resetEventForm() {
+  editingEventId = "";
   addEventForm.reset();
+  if (formHeadingTitle) formHeadingTitle.innerHTML = `<i class="fa-solid fa-plus"></i> Add Event Details`;
+  if (btnSaveEvent) btnSaveEvent.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Save Event (JSON)`;
+  if (btnCancelEdit) btnCancelEdit.style.display = "none";
 }
 
 function renderDrawerEvents() {
@@ -986,11 +1030,17 @@ function renderDrawerEvents() {
         </div>
         ${descHTML}
       </div>
-      <button class="delete-event-btn" data-id="${item.id}" title="Delete event">
-        <i class="fa-solid fa-trash-can"></i>
-      </button>
+      <div style="display: flex; align-items: center; gap: 0.25rem;">
+        <button class="edit-event-btn" data-id="${item.id}" title="Edit event">
+          <i class="fa-solid fa-pen-to-square"></i>
+        </button>
+        <button class="delete-event-btn" data-id="${item.id}" title="Delete event">
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+      </div>
     `;
 
+    itemDiv.querySelector(".edit-event-btn").addEventListener("click", () => startEditEvent(item));
     itemDiv.querySelector(".delete-event-btn").addEventListener("click", () => deleteEvent(item.id));
     fragment.appendChild(itemDiv);
   });
@@ -999,7 +1049,7 @@ function renderDrawerEvents() {
   drawerEventItems.appendChild(fragment);
 }
 
-// Add Event Handler
+// Add / Edit Event Handler
 function handleAddEvent(e) {
   e.preventDefault();
   
@@ -1014,23 +1064,31 @@ function handleAddEvent(e) {
     events[selectedDateStr] = [];
   }
 
-  const newEvent = {
-    id: 'evt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9),
-    title: title,
-    time: time,
-    category: category,
-    description: description,
-    created_at: new Date().toISOString()
-  };
-
-  events[selectedDateStr].push(newEvent);
+  if (editingEventId) {
+    const targetEvt = events[selectedDateStr].find(item => item.id === editingEventId);
+    if (targetEvt) {
+      targetEvt.title = title;
+      targetEvt.time = time;
+      targetEvt.category = category;
+      targetEvt.description = description;
+      targetEvt.updated_at = new Date().toISOString();
+    }
+  } else {
+    const newEvent = {
+      id: 'evt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9),
+      title: title,
+      time: time,
+      category: category,
+      description: description,
+      created_at: new Date().toISOString()
+    };
+    events[selectedDateStr].push(newEvent);
+  }
   
   saveState();
   renderDrawerEvents();
   renderView();
-
-  addEventForm.reset();
-  eventTitleInput.focus();
+  resetEventForm();
 }
 
 function deleteEvent(eventId) {

@@ -141,9 +141,9 @@
         </div>
       </div>
 
-      <!-- Add Event Form -->
+      <!-- Add / Edit Event Form -->
       <form class="add-event-form" id="add-event-form">
-        <h3><i class="fa-solid fa-plus"></i> Add Event Details</h3>
+        <h3 id="form-heading-title"><i class="fa-solid fa-plus"></i> Add Event Details</h3>
         <div class="form-group">
           <label for="event-title">Event Title *</label>
           <input type="text" id="event-title" class="form-input" placeholder="e.g. Meeting with Governor, Project Review" required>
@@ -167,7 +167,10 @@
           <label for="event-description">Description / Notes</label>
           <textarea id="event-description" class="form-input" rows="2" placeholder="Add detailed event description..."></textarea>
         </div>
-        <button type="submit" class="btn btn-primary" style="margin-top: 0.3rem;"><i class="fa-solid fa-floppy-disk"></i> Save Event (JSON)</button>
+        <div style="display: flex; gap: 0.5rem; margin-top: 0.3rem;">
+          <button type="submit" id="btn-save-event" class="btn btn-primary" style="flex-grow: 1;"><i class="fa-solid fa-floppy-disk"></i> Save Event (JSON)</button>
+          <button type="button" id="btn-cancel-edit" class="btn" style="display: none;"><i class="fa-solid fa-xmark"></i> Cancel</button>
+        </div>
       </form>
     </div>
   </div>

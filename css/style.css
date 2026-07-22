@@ -556,6 +556,17 @@ header {
   font-weight: 400;
   color: var(--text-main);
 }
+.edit-event-btn {
+  color: var(--accent-color);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0.2rem;
+  transition: transform 0.2s ease;
+}
+.edit-event-btn:hover {
+  transform: scale(1.15);
+}
 .delete-event-btn {
   color: #ef4444;
   background: transparent;
