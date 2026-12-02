@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 Malaysia & Kedah Calendar & Planner</title>
+  <meta name="description" content="A beautiful, interactive, and responsive 2027 calendar and event planner featuring Malaysian National and Kedah State public holidays.">
+  
+  
+
+  <style>
+/* CSS Variables & Theme Definitions */
+:root[data-theme="dark"] {
+  --bg-gradient: radial-gradient(circle at 50% 0%, #131524, #08090e);
+  --card-bg: rgba(22, 24, 43, 0.55);
+  --card-border: rgba(255, 255, 255, 0.07);
+  --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-inverse: #0f172a;
+  --accent-gradient: linear-gradient(135deg, #6366f1, #a855f7);
+  --accent-color: #6366f1;
+  --accent-color-hover: #4f46e5;
+  --hover-bg: rgba(99, 102, 241, 0.12);
+  --input-bg: rgba(15, 17, 28, 0.75);
+  --input-border: rgba(255, 255, 255, 0.1);
+  --weekend-color: #ef4444;
+  --holiday-badge-bg: rgba(245, 158, 11, 0.15);
+  --holiday-badge-text: #fbbf24;
+  --school-badge-bg: rgba(20, 184, 166, 0.15);
+  --school-badge-text: #2dd4bf;
+  --school-tint: rgba(20, 184, 166, 0.10);
+  --kv-badge-bg: rgba(168, 85, 247, 0.16);
+  --kv-badge-text: #c084fc;
+  --kv-tint: rgba(168, 85, 247, 0.10);
+  --bridge-text: #38bdf8;
+  --bridge-tint: rgba(56, 189, 248, 0.14);
+  --today-bg: linear-gradient(135deg, #f43f5e, #ec4899);
+  --today-box-shadow: 0 0 15px rgba(244, 63, 94, 0.6);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.1);
+  --drawer-bg: rgba(13, 15, 28, 0.95);
+}
+
+:root[data-theme="light"] {
+  --bg-gradient: radial-gradient(circle at 50% 0%, #f8fafc, #e2e8f0);
+  --card-bg: rgba(255, 255, 255, 0.7);
+  --card-border: rgba(0, 0, 0, 0.08);
+  --card-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.06);
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --text-inverse: #ffffff;
+  --accent-gradient: linear-gradient(135deg, #4f46e5, #7c3aed);
+  --accent-color: #4f46e5;
+  --accent-color-hover: #4338ca;
+  --hover-bg: rgba(79, 70, 229, 0.08);
+  --input-bg: rgba(255, 255, 255, 0.9);
+  --input-border: rgba(0, 0, 0, 0.1);
+  --weekend-color: #dc2626;
+  --holiday-badge-bg: rgba(217, 119, 6, 0.12);
+  --holiday-badge-text: #b45309;
+  --school-badge-bg: rgba(13, 148, 136, 0.12);
+  --school-badge-text: #0f766e;
+  --school-tint: rgba(13, 148, 136, 0.10);
+  --kv-badge-bg: rgba(147, 51, 234, 0.12);
+  --kv-badge-text: #7e22ce;
+  --kv-tint: rgba(147, 51, 234, 0.09);
+  --bridge-text: #0369a1;
+  --bridge-tint: rgba(2, 132, 199, 0.12);
+  --today-bg: linear-gradient(135deg, #e11d48, #db2777);
+  --today-box-shadow: 0 0 15px rgba(225, 29, 72, 0.4);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.15);
+  --drawer-bg: rgba(255, 255, 255, 0.98);
+}
+
+/* Reset & Base Styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 20px;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--bg-gradient);
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.4s ease, color 0.4s ease;
+  position: relative;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Decorative Blur Blobs with GPU Hardware Acceleration */
+.blob {
+  position: fixed;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  filter: blur(140px);
+  z-index: -2;
+  opacity: 0.12;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+  will-change: transform;
+  transform: translateZ(0);
+}
+[data-theme="light"] .blob {
+  opacity: 0.05;
+}
+.blob-1 {
+  background: var(--accent-gradient);
+  top: -200px;
+  left: -200px;
+  animation: float 25s infinite alternate ease-in-out;
+}
+.blob-2 {
+  background: radial-gradient(circle, #ec4899, #f43f5e);
+  bottom: -200px;
+  right: -200px;
+  animation: float 30s infinite alternate-reverse ease-in-out;
+  animation-delay: 2s;
+}
+
+@keyframes float {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(100px, 150px, 0) scale(1.15); }
+  100% { transform: translate3d(-50px, -80px, 0) scale(0.9); }
+}
+
+/* Layout Fluid Container */
+.container-fluid {
+  width: 100%;
+  max-width: 1850px;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+}
+
+/* Header Styling */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  margin-bottom: 0.75rem;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+  gap: 0.75rem;
+}
+
+.brand-section {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.calendar-logo {
+  width: 34px;
+  height: 34px;
+  background: var(--accent-gradient);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-inverse);
+  font-size: 1.1rem;
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3);
+}
+
+.brand-title h1 {
+  font-size: 1.15rem;
+  font-weight: 500;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1.2;
+}
+
+.brand-title p {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.controls-section {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.action-buttons-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: nowrap;
+}
+
+/* Interactive Elements */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn:hover {
+  background: var(--hover-bg);
+  transform: translateY(-1px);
+  border-color: var(--accent-color);
+}
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  font-size: 0.95rem;
+  border-radius: 8px;
+}
+
+/* Copies the Ambil Cuti list (WhatsApp formatting) to the clipboard */
+.copy-bridge-btn {
+  height: 34px;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  border-color: transparent;
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.copy-bridge-btn:hover {
+  background: linear-gradient(135deg, #38bdf8, #3b82f6);
+  border-color: transparent;
+}
+.copy-long-btn {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #1f1300;
+}
+.copy-long-btn:hover {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+}
+.copy-bridge-btn.copied {
+  color: #ffffff;
+  background: linear-gradient(135deg, #16a34a, #15803d);
+}
+@media (max-width: 600px) {
+  .action-buttons-group { flex-wrap: wrap; justify-content: flex-end; }
+  .copy-bridge-btn { padding: 0.35rem 0.6rem; font-size: 0.75rem; }
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 20px);
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 1000;
+  max-width: calc(100vw - 32px);
+}
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Sizing comes from .btn-icon; the class is kept for the print rule */
+.theme-toggle-btn {
+  font-size: 0.9rem;
+}
+
+/* Calendar Grid & Layout Boundaries Optimization */
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr));
+  gap: 0.9rem;
+}
+
+.month-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 12px;
+  padding: 0.8rem 0.85rem 0.9rem;
+  box-shadow: var(--card-shadow);
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  contain: layout style;
+}
+.month-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.25);
+}
+
+.month-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+  border-bottom: 1px solid var(--card-border);
+  padding-bottom: 0.3rem;
+}
+
+.month-name {
+  font-size: 1.2rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.month-notes-count {
+  font-size: 0.7rem;
+  background: var(--hover-bg);
+  color: var(--accent-color);
+  padding: 0.15rem 0.45rem;
+  border-radius: 10px;
+  font-weight: 400;
+}
+
+.weekdays-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.weekday-label {
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  padding: 2px 0;
+}
+.weekday-label.weekend {
+  color: var(--weekend-color);
+}
+
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: minmax(64px, auto);
+  gap: 3px;
+  flex-grow: 1;
+}
+
+.day-cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 4px 4px 5px;
+  position: relative;
+  border-radius: 6px;
+  border-color: var(--card-border) !important;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-main);
+  user-select: none;
+  transition: all 0.15s ease;
+  border: 1px solid transparent;
+}
+
+.day-cell:hover:not(.empty-cell) {
+  border-color: var(--accent-color) !important;
+  z-index: 10;
+}
+.day-cell.empty-cell {
+  border-color: transparent !important;
+}
+
+.day-num {
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+/* Holiday / cuti names written inside the day cell */
+.day-label {
+  font-size: 0.62rem;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.day-label.label-public {
+  color: var(--holiday-badge-text);
+  font-weight: 600;
+}
+.day-label.label-school { color: var(--school-badge-text); }
+.day-label.label-kv { color: var(--kv-badge-text); }
+.day-cell.today .day-label { color: var(--text-inverse); }
+
+.empty-cell {
+  cursor: default;
+  pointer-events: none;
+}
+
+.day-cell.weekend:not(.empty-cell) {
+  color: var(--weekend-color);
+}
+
+.day-cell.past:not(.empty-cell) {
+  opacity: 0.5;
+}
+
+.day-cell.past:hover:not(.empty-cell) {
+  opacity: 1;
+}
+
+.day-cell.today {
+  background: var(--today-bg);
+  color: var(--text-inverse) !important;
+  font-weight: 500;
+  box-shadow: var(--today-box-shadow);
+}
+
+@keyframes pulseGlow {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
+  50% { transform: scale(1.12); box-shadow: 0 0 15px 5px rgba(244, 63, 94, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+}
+.today-flash {
+  animation: pulseGlow 1.2s ease-out;
+  z-index: 20;
+}
+
+.day-cell.has-event::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--accent-color);
+}
+.day-cell.today.has-event::after {
+  background-color: var(--text-inverse);
+}
+
+.day-cell.has-holiday:not(.today) {
+  background: var(--holiday-badge-bg) !important;
+  border-color: var(--holiday-badge-text) !important;
+}
+.day-cell.has-holiday:not(.today) .day-num {
+  color: var(--holiday-badge-text);
+}
+
+.holiday-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--holiday-badge-bg);
+  color: var(--holiday-badge-text);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+
+/* Print Styles */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .blob, .controls-section, .theme-toggle-btn {
+    display: none !important;
+  }
+  .container-fluid {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+  header {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 1rem 0 !important;
+    background: transparent !important;
+  }
+  .brand-title h1 {
+    background: none !important;
+    -webkit-text-fill-color: black !important;
+    color: black !important;
+  }
+  .year-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.6cm !important;
+    page-break-inside: avoid;
+  }
+  .month-card {
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    page-break-inside: avoid;
+    padding: 0.5rem !important;
+  }
+  .day-cell {
+    border: 1px solid #ddd !important;
+    border-radius: 0 !important;
+    color: black !important;
+    opacity: 1 !important;
+  }
+  .days-grid {
+    grid-auto-rows: minmax(48px, auto) !important;
+  }
+  .day-label {
+    font-size: 7pt !important;
+  }
+  .day-label.label-public {
+    color: #92400e !important;
+  }
+  .day-cell.has-holiday {
+    background: #fef3c7 !important;
+  }
+  .day-cell.today {
+    background: #ddd !important;
+    color: black !important;
+    font-weight: bold;
+  }
+}
+
+/* Responsive adjustments */
+/* Cuti sekolah (KPM Kumpulan A) markers */
+.day-cell.school-holiday:not(.today):not(.empty-cell) {
+  background: var(--school-tint);
+  box-shadow: inset 0 -2px 0 var(--school-badge-text);
+}
+.school-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--school-badge-bg);
+  color: var(--school-badge-text);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+@media print {
+  .day-cell.school-holiday:not(.empty-cell) {
+    background: #f1f5f9 !important;
+    box-shadow: none !important;
+    border-bottom: 2px solid #64748b !important;
+  }
+  .school-badge {
+    background: transparent !important;
+    color: #0f766e !important;
+    border: 1px solid #94a3b8 !important;
+  }
+}
+
+/* Cuti semester Kolej Vokasional markers (violet; school holidays are teal) */
+.day-cell.kv-break:not(.today):not(.empty-cell) {
+  background: var(--kv-tint);
+  box-shadow: inset 0 2px 0 var(--kv-badge-text);
+}
+/* A day that is both keeps the school tint and shows both edges */
+.day-cell.school-holiday.kv-break:not(.today):not(.empty-cell) {
+  background: var(--school-tint);
+  box-shadow: inset 0 -2px 0 var(--school-badge-text), inset 0 2px 0 var(--kv-badge-text);
+}
+.kv-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--kv-badge-bg);
+  color: var(--kv-badge-text);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+@media print {
+  .day-cell.kv-break:not(.empty-cell) {
+    background: #f5f3ff !important;
+    box-shadow: none !important;
+    border-top: 2px solid #7e22ce !important;
+  }
+  .kv-badge {
+    background: transparent !important;
+    color: #7e22ce !important;
+    border: 1px solid #a78bfa !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .year-grid {
+    grid-template-columns: 1fr;
+  }
+  .month-card {
+    padding: 0.7rem 0.5rem 0.75rem;
+  }
+  .days-grid {
+    grid-auto-rows: minmax(58px, auto);
+    gap: 2px;
+  }
+  .day-cell {
+    padding: 3px 1px 4px 2px;
+  }
+  .day-label {
+    font-size: 0.52rem;
+    letter-spacing: -0.02em;
+    -webkit-line-clamp: 4;
+  }
+}
+
+/* Inline SVG icon sizing (there is no icon font — every glyph is an inline <svg>) */
+.icon {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.125em;
+  flex-shrink: 0;
+}
+.calendar-logo .icon { width: 1.1em; height: 1.1em; }
+
+/* Holiday list: colour-coded bullets + legend */
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.legend-public { background: var(--holiday-badge-text); }
+
+/* Cuti ganti: amber like a public holiday, but striped and tagged so it reads as the
+   extra day Kedah gives when a holiday lands on a Friday */
+.day-cell.cuti-ganti:not(.today):not(.empty-cell) {
+  background:
+    repeating-linear-gradient(135deg,
+      rgba(245, 158, 11, 0.28) 0 6px,
+      rgba(245, 158, 11, 0.08) 6px 12px) !important;
+  border: 2px solid var(--holiday-badge-text) !important;
+}
+.ganti-tag {
+  align-self: flex-start;
+  background: var(--holiday-badge-text);
+  color: var(--text-inverse);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.legend-ganti, .bullet-ganti {
+  background: repeating-linear-gradient(135deg,
+    var(--holiday-badge-text) 0 2px, transparent 2px 4px);
+  border: 1px solid var(--holiday-badge-text);
+}
+.agenda-item[data-kind="ganti"] .agenda-title {
+  color: var(--holiday-badge-text);
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .ganti-tag { font-size: 0.5rem; padding: 2px 3px; }
+  .ganti-word { display: none; }
+}
+@media print {
+  .day-cell.cuti-ganti:not(.empty-cell) {
+    background: repeating-linear-gradient(135deg, #fde68a 0 6px, #fef3c7 6px 12px) !important;
+    border: 2px solid #b45309 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .ganti-tag {
+    background: #b45309 !important;
+    color: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+.legend-school { background: var(--school-badge-text); }
+.legend-kv { background: var(--kv-badge-text); }
+
+.bullet-public { background: var(--holiday-badge-text); }
+.bullet-school { background: var(--school-badge-text); }
+.bullet-kv { background: var(--kv-badge-text); }
+
+/* Sunday before a Monday public holiday: one day of leave gives Fri-Mon off.
+   Deliberately the loudest cell on the page: solid fill, glow, star and a pulsing ring. */
+.day-cell.bridge-day:not(.empty-cell) {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb) !important;
+  border: 2px solid #7dd3fc !important;
+  box-shadow: 0 0 14px rgba(14, 165, 233, 0.75), 0 0 0 0 rgba(56, 189, 248, 0.7);
+  opacity: 1 !important;
+  z-index: 5;
+  animation: bridgePulse 2.2s ease-out infinite;
+}
+.day-cell.bridge-day .day-num {
+  color: #ffffff !important;
+  font-weight: 700;
+}
+.day-cell.bridge-day::before {
+  content: "★";
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 0.8rem;
+  line-height: 1;
+  color: #fde047;
+  text-shadow: 0 0 6px rgba(253, 224, 71, 0.9);
+}
+.day-label.label-bridge {
+  color: #ffffff !important;
+  font-weight: 700;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.day-cell.bridge-day .day-label:not(.label-bridge) {
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+@keyframes bridgePulse {
+  0%   { box-shadow: 0 0 14px rgba(14, 165, 233, 0.75), 0 0 0 0 rgba(56, 189, 248, 0.7); }
+  70%  { box-shadow: 0 0 14px rgba(14, 165, 233, 0.75), 0 0 0 8px rgba(56, 189, 248, 0); }
+  100% { box-shadow: 0 0 14px rgba(14, 165, 233, 0.75), 0 0 0 0 rgba(56, 189, 248, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-cell.bridge-day:not(.empty-cell) { animation: none; }
+}
+@media (max-width: 600px) {
+  .day-label.label-bridge { font-size: 0.56rem; }
+}
+.legend-bridge, .bullet-bridge {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  border: none;
+  box-shadow: 0 0 6px rgba(14, 165, 233, 0.8);
+}
+.agenda-item[data-kind="bridge"] .agenda-title {
+  color: var(--bridge-text);
+  font-weight: 600;
+}
+@media print {
+  .day-cell.bridge-day:not(.empty-cell) {
+    background: #0369a1 !important;
+    border: 2px solid #0369a1 !important;
+    box-shadow: none !important;
+    animation: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .day-cell.bridge-day .day-num,
+  .day-label.label-bridge { color: #ffffff !important; }
+}
+
+/* One width for every row so the names line up down the column */
+.holiday-item .agenda-date {
+  min-width: 6.1rem;
+}
+.holiday-item .agenda-title {
+  font-weight: 400;
+}
+
+@media (max-width: 600px) {
+  .legend { gap: 0.6rem; }
+  .holiday-item .agenda-date { min-width: 5.8rem; }
+}
+
+@media print {
+  .legend-dot,
+  .agenda-bullet {
+    border: 1px solid #333 !important;
+  }
+  #holiday-section { page-break-before: always; }
+}
+
+/* Full-year event list, grouped by month */
+.agenda-section {
+  margin-top: 1.5rem;
+}
+.agenda-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0 0.15rem 0.5rem 0.15rem;
+  margin-bottom: 0.6rem;
+}
+.agenda-header h2 {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.agenda-header h2 .icon { color: var(--accent-color); }
+/* Keep the title on one line; the legend wraps beneath it when space is tight */
+.agenda-header h2 { white-space: nowrap; flex-shrink: 0; }
+.agenda-body {
+  /* Columns flow month-by-month and pack tight — a grid would leave a gap
+     under every short month sharing a row with a tall one. */
+  column-width: 262px;
+  column-gap: 0.6rem;
+}
+/* One card per month, matching the calendar cards above */
+.agenda-month {
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  page-break-inside: avoid;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  padding: 0.6rem 0.7rem 0.65rem 0.7rem;
+  margin-bottom: 0.6rem;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+.agenda-month:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.25);
+}
+.agenda-month-name {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text-main);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--card-border);
+}
+.agenda-month-count {
+  font-size: 0.65rem;
+  font-weight: 400;
+  background: var(--hover-bg);
+  color: var(--accent-color);
+  padding: 0.12rem 0.4rem;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.agenda-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+.agenda-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.16rem 0.3rem;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.agenda-item:hover {
+  background: var(--hover-bg);
+}
+.agenda-bullet {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transform: translateY(-1px);
+}
+.agenda-date {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.agenda-detail {
+  min-width: 0;
+  flex-grow: 1;
+}
+.agenda-title {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-main);
+  line-height: 1.3;
+}
+@media (max-width: 600px) {
+  .agenda-body { column-width: auto; column-count: 1; }
+}
+
+@media print {
+  .agenda-section {
+    page-break-before: auto;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin-top: 0 !important;
+  }
+  .agenda-body { column-count: 2 !important; }
+  .agenda-month { page-break-inside: avoid; }
+  .agenda-item { page-break-inside: avoid; }
+  .agenda-bullet { border: 1px solid #666 !important; }
+}
+  </style>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiM2MzY2ZjEiIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2VjNDg5OSIgLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgcng9IjE0IiBmaWxsPSJ1cmwoI2dyYWQpIiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjgiIHJ4PSIzIiBmaWxsPSIjZmZmZmZmIiBvcGFjaXR5PSIwLjkiIC8+CiAgPHJlY3QgeD0iMjAiIHk9IjkiIHdpZHRoPSI0IiBoZWlnaHQ9IjkiIHJ4PSIyIiBmaWxsPSIjZmZmZmZmIiAvPgogIDxyZWN0IHg9IjQwIiB5PSI5IiB3aWR0aD0iNCIgaGVpZ2h0PSI5IiByeD0iMiIgZmlsbD0iI2ZmZmZmZiIgLz4KICA8Y2lyY2xlIGN4PSIyMCIgY3k9IjMwIiByPSIzIiBmaWxsPSIjZmZmZmZmIiBvcGFjaXR5PSIwLjk1IiAvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iMzAiIHI9IjMiIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuOTUiIC8+CiAgPGNpcmNsZSBjeD0iNDQiIGN5PSIzMCIgcj0iMyIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC45NSIgLz4KICA8Y2lyY2xlIGN4PSIyMCIgY3k9IjQwIiByPSIzIiBmaWxsPSIjZmZmZmZmIiBvcGFjaXR5PSIwLjk1IiAvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNDAiIHI9IjMiIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuOTUiIC8+CiAgPGNpcmNsZSBjeD0iNDQiIGN5PSI0MCIgcj0iMyIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC45NSIgLz4KICA8Y2lyY2xlIGN4PSIyMCIgY3k9IjUwIiByPSIzIiBmaWxsPSIjZmZmZmZmIiBvcGFjaXR5PSIwLjk1IiAvPgogIDxjaXJjbGUgY3g9IjMyIiBjeT0iNTAiIHI9IjMiIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuOTUiIC8+CiAgPGNpcmNsZSBjeD0iNDQiIGN5PSI1MCIgcj0iMyIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC45NSIgLz4KPC9zdmc+Cg==">
+</head>
+<body>
+
+  <!-- Inline icon sprite -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <defs>
+      <g id="i-calendar"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></g>
+      <g id="i-moon"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></g>
+      <g id="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>
+      <g id="i-chevron-left"><path d="m15 5-7 7 7 7"/></g>
+      <g id="i-chevron-right"><path d="m9 5 7 7-7 7"/></g>
+      <g id="i-award"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/></g>
+    </defs>
+  </svg>
+
+  <!-- Floating Glow Blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="container-fluid">
+    <!-- Header component -->
+    <header>
+      <div class="brand-section">
+        <div class="calendar-logo">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg>
+        </div>
+        <div class="brand-title">
+          <h1 id="calendar-header-title">2027</h1>
+        </div>
+      </div>
+      <div class="controls-section">
+        <div class="action-buttons-group">
+          <button class="btn copy-bridge-btn copy-long-btn" id="copy-long" type="button" title="Salin senarai Cuti Panjang (3 hari atau lebih tanpa ambil cuti) untuk WhatsApp">
+            <span class="copy-bridge-text">Salin Cuti Panjang</span>
+          </button>
+          <button class="btn copy-bridge-btn" id="copy-bridge" type="button" title="Salin senarai Ambil Cuti untuk dikongsi di WhatsApp">
+            <span class="copy-bridge-text">Salin Ambil Cuti</span>
+          </button>
+          <button class="btn theme-toggle-btn btn-icon" id="theme-toggle" title="Toggle Theme">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main id="calendar-main-view">
+      <!-- Calendar Year Grid -->
+      <div class="year-grid" id="year-grid-container">
+        <!-- Generated dynamically by Javascript -->
+      </div>
+    </main>
+
+    <!-- Holiday & cuti list, grouped by month -->
+    <section class="agenda-section" id="holiday-section">
+      <div class="agenda-header">
+        <h2>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-award"/></svg>
+          Cuti &amp; Holidays 2027
+        </h2>
+        <div class="legend" id="holiday-legend">
+          <span class="legend-item"><span class="legend-dot legend-public"></span>Cuti Umum</span>
+          <span class="legend-item"><span class="legend-dot legend-ganti"></span>Cuti Ganti</span>
+          <span class="legend-item"><span class="legend-dot legend-school"></span>Cuti Sekolah</span>
+          <span class="legend-item"><span class="legend-dot legend-kv"></span>Cuti Semester KV</span>
+          <span class="legend-item"><span class="legend-dot legend-bridge"></span>Ambil Cuti</span>
+        </div>
+      </div>
+      <div class="agenda-body" id="holiday-container">
+        <!-- Generated dynamically by Javascript -->
+      </div>
+    </section>
+  </div>
+
+  <script>
+/**
+ * 2027 Malaysia & Kedah Calendar — Read-Only Viewer
+ * Single self-contained file: markup, styles, icons, event data and logic.
+ * Read-only. Edit EVENTS_DATA below to change what the calendar shows.
+ */
+
+// Constants & Configuration
+const YEAR = 2027;
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// Malaysian National & Kedah State Public Holidays for 2027
+// Cross-checked against several published 2027 lists, all of which agree on these dates;
+// they describe them as provisional pending the official JPM/Kedah gazette, so re-check
+// against kabinet.gov.my and kedah.gov.my if a date matters.
+const HOLIDAYS = {
+  "2027-01-06": "Israk dan Mikraj",
+  "2027-01-22": "Hari Thaipusam",
+  "2027-02-06": "Tahun Baru Cina",
+  "2027-02-07": "Tahun Baru Cina (Hari Kedua)",
+  "2027-02-08": "Awal Ramadan",
+  "2027-03-10": "Hari Raya Puasa (Aidilfitri)",
+  "2027-03-11": "Hari Raya Puasa (Hari Kedua)",
+  "2027-05-01": "Hari Pekerja",
+  "2027-05-17": "Hari Raya Qurban (Aidiladha)",
+  "2027-05-18": "Hari Raya Qurban (Hari Kedua)",
+  "2027-05-20": "Hari Wesak",
+  "2027-06-06": "Awal Muharram (Maal Hijrah)",
+  "2027-06-07": "Hari Keputeraan YDPA",
+  // Third Sunday of June, the usual date (2026 was a one-off amendment to 5 July)
+  "2027-06-20": "Hari Keputeraan Sultan Kedah",
+  "2027-08-15": "Maulidur Rasul",
+  "2027-08-31": "Hari Kebangsaan",
+  "2027-09-16": "Hari Malaysia",
+  "2027-10-28": "Hari Deepavali",
+  "2027-12-25": "Hari Krismas",
+  // The Islamic year is ~11 days shorter, so Israk dan Mikraj falls twice in 2027
+  "2027-12-26": "Israk dan Mikraj"
+};
+
+// Cuti ganti (replacement holidays)
+//
+// Kedah's weekly holiday is Friday and Saturday. A public holiday that falls on a FRIDAY is
+// replaced by a cuti ganti on the following Sunday, the next working day of the week.
+// A holiday falling on a Saturday gets no replacement.
+//
+// Applied at startup so it stays correct if the HOLIDAYS list above is edited.
+const FRIDAY = 5;
+const SATURDAY = 6;
+
+const GANTI_SUFFIX = " (Cuti Ganti)";
+
+function isCutiGanti(name) {
+  return !!name && name.endsWith(GANTI_SUFFIX);
+}
+
+function applyCutiGanti() {
+  // Snapshot first: we are about to add keys to HOLIDAYS while reading it
+  const sourceDates = Object.keys(HOLIDAYS).sort();
+
+  sourceDates.forEach(dateKey => {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const source = new Date(y, m - 1, d);
+    if (source.getDay() !== FRIDAY) return;
+
+    // Idempotent: if this holiday's cuti ganti was already added, leave it alone
+    const repName = `${HOLIDAYS[dateKey]}${GANTI_SUFFIX}`;
+    if (Object.values(HOLIDAYS).indexOf(repName) !== -1) return;
+
+    // Friday + 2 = the following Sunday. If that Sunday is already a public holiday,
+    // carry on to the next working day so nothing gets overwritten.
+    const rep = new Date(source);
+    let repKey;
+    let guard = 0;
+    do {
+      rep.setDate(rep.getDate() + (guard === 0 ? 2 : 1));
+      repKey = formatDateKey(rep.getFullYear(), rep.getMonth(), rep.getDate());
+      guard++;
+    } while ((HOLIDAYS[repKey] || rep.getDay() === FRIDAY || rep.getDay() === SATURDAY) && guard < 10);
+
+    if (!HOLIDAYS[repKey]) {
+      HOLIDAYS[repKey] = repName;
+    }
+  });
+}
+
+// Cuti sekolah — Kedah is KUMPULAN A (with Kelantan and Terengganu) in the KPM
+// academic calendar, so these dates differ from the rest of Malaysia.
+// Source: KPM Kalendar Akademik 2027 (Surat Siaran dated 02/10/2026), as reported by
+// several education sites; check the KPM PDF for anything critical.
+//
+// School terms for reference: Penggal 1 runs 04.01-04.03 and 14.03-20.05;
+// Penggal 2 runs 06.06-26.08 and 05.09-02.12. 2027 opens on Monday 4 January for
+// Kumpulan A too (a one-off; it normally starts on a Sunday).
+const SCHOOL_HOLIDAYS = [
+  // The 2026 year-end break runs to 31.12.2026, so 1-3 January is still holiday
+  { start: "2027-01-01", end: "2027-01-03", name: "Cuti Akhir Persekolahan 2026" },
+  // Kedah gets 9-11.02; Kelantan and Terengganu also get 08.02, which in Kedah is
+  // already the Awal Ramadan public holiday.
+  { start: "2027-02-09", end: "2027-02-11", name: "Cuti Perayaan Tahun Baru Cina" },
+  { start: "2027-03-05", end: "2027-03-13", name: "Cuti Penggal 1" },
+  { start: "2027-03-14", end: "2027-03-14", name: "Cuti Perayaan Hari Raya Aidilfitri" },
+  // KPM grants Kedah 16, 18 and 19.05. 18.05 is already the second-day Hari Raya Qurban
+  // public holiday in Kedah, so it is listed once, as the public holiday.
+  { start: "2027-05-16", end: "2027-05-16", name: "Cuti Perayaan Hari Raya Aidiladha" },
+  { start: "2027-05-19", end: "2027-05-19", name: "Cuti Perayaan Hari Raya Aidiladha" },
+  { start: "2027-05-21", end: "2027-06-05", name: "Cuti Pertengahan Tahun" },
+  { start: "2027-08-27", end: "2027-09-04", name: "Cuti Penggal 2" },
+  { start: "2027-10-27", end: "2027-10-27", name: "Cuti Perayaan Deepavali" },
+  { start: "2027-12-03", end: "2027-12-31", name: "Cuti Akhir Persekolahan" }
+];
+
+// Expanded at startup into a { "YYYY-MM-DD": name } lookup
+const SCHOOL_DAYS = {};
+
+function expandSchoolHolidays() {
+  SCHOOL_HOLIDAYS.forEach(range => {
+    const [sy, sm, sd] = range.start.split("-").map(Number);
+    const [ey, em, ed] = range.end.split("-").map(Number);
+    const cursor = new Date(sy, sm - 1, sd);
+    const last = new Date(ey, em - 1, ed);
+    let guard = 0;
+    while (cursor <= last && guard < 400) {
+      SCHOOL_DAYS[formatDateKey(cursor.getFullYear(), cursor.getMonth(), cursor.getDate())] = range.name;
+      cursor.setDate(cursor.getDate() + 1);
+      guard++;
+    }
+  });
+}
+
+// Cuti semester Kolej Vokasional.
+// The KV takwim covering 2027 had not been published when this file was made, so this list
+// is empty and the "Cuti Semester KV" legend is hidden. Add ranges in the same
+// { start, end, name } format as SCHOOL_HOLIDAYS and the legend reappears. Kumpulan A
+// colleges (Kedah) start one day earlier than the published Kumpulan B table.
+const KV_BREAKS = [];
+
+const KV_DAYS = {};
+
+// Bridge days ("Ambil Cuti"). Kedah's weekend is Friday-Saturday, so a day or two of annual
+// leave (AL) turns these holidays into a long break:
+//   holiday on MONDAY    -> take the SUNDAY before            -> Fri-Mon off  (1 day AL)
+//   holiday on WEDNESDAY -> take the THURSDAY after           -> Wed-Sat off  (1 day AL)
+//   holiday on TUESDAY   -> take the SUNDAY and MONDAY before -> Fri-Tue off  (2 days AL)
+// Any suggested day that is already a public holiday (or cuti ganti) needs no leave and is
+// dropped; if that leaves nothing, or the day is already suggested by another rule, the
+// holiday is skipped. Computed at startup from HOLIDAYS, so it follows any edits there.
+const BRIDGE_RULES = [
+  { holidayDay: 1, offsets: [-1] },     // Monday    -> Sunday before
+  { holidayDay: 3, offsets: [+1] },     // Wednesday -> Thursday after
+  { holidayDay: 2, offsets: [-2, -1] }  // Tuesday   -> Sunday + Monday before
+];
+const BRIDGE_DAYS = {};       // { leaveKey: tooltip text }
+const BRIDGE_LEAVE_COUNT = {}; // { leaveKey: days of AL in that suggestion (1 or 2) }
+// One entry per suggestion, for the WhatsApp list: [{ leaveKeys, holidayKey, holiday, span }]
+const BRIDGE_LIST = [];
+
+function computeBridgeDays() {
+  Object.keys(HOLIDAYS).sort().forEach(dateKey => {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const weekday = new Date(y, m - 1, d).getDay();
+    BRIDGE_RULES.forEach(rule => {
+      if (weekday !== rule.holidayDay) return;
+      const leaveKeys = rule.offsets
+        .map(off => new Date(y, m - 1, d + off))
+        .filter(dt => dt.getFullYear() === YEAR)
+        .map(dateToKey)
+        .filter(key => !HOLIDAYS[key]);
+      if (leaveKeys.length === 0) return;
+      if (leaveKeys.some(key => BRIDGE_DAYS[key])) return;
+
+      const span = bridgeSpan(leaveKeys);
+      const fmt = dt => `${HARI_MS_SHORT[dt.getDay()]} ${dt.getDate()} ${BULAN_MS[dt.getMonth()]}`;
+      const tip = `Ambil cuti ${leaveKeys.length} hari: rehat ${span.days} hari ` +
+        `(${fmt(span.start)} – ${fmt(span.end)}), ${shortHolidayName(HOLIDAYS[dateKey])}`;
+      leaveKeys.forEach(key => {
+        BRIDGE_DAYS[key] = tip;
+        BRIDGE_LEAVE_COUNT[key] = leaveKeys.length;
+      });
+      BRIDGE_LIST.push({ leaveKeys, holidayKey: dateKey, holiday: HOLIDAYS[dateKey], span });
+    });
+  });
+}
+
+function expandKvBreaks() {
+  KV_BREAKS.forEach(range => {
+    const [sy, sm, sd] = range.start.split("-").map(Number);
+    const [ey, em, ed] = range.end.split("-").map(Number);
+    const cursor = new Date(sy, sm - 1, sd);
+    const last = new Date(ey, em - 1, ed);
+    let guard = 0;
+    while (cursor <= last && guard < 400) {
+      KV_DAYS[formatDateKey(cursor.getFullYear(), cursor.getMonth(), cursor.getDate())] = range.name;
+      cursor.setDate(cursor.getDate() + 1);
+      guard++;
+    }
+  });
+}
+
+// Category colours. Single source of truth — badge and pill colours are generated
+// from this list at startup. Add an entry here to colour a new event category.
+// State Variables
+let events = {}; // Key: "YYYY-MM-DD", Value: [{ id, title, time, category, description }]
+let selectedDateStr = ""; // Currently active date string for the drawer
+
+// Cached DOM Elements
+const yearGridContainer = document.getElementById("year-grid-container");
+
+
+const themeToggle = document.getElementById("theme-toggle");
+
+// Initialize application
+function init() {
+  // Load Theme Preference
+  const savedTheme = localStorage.getItem("calendar_theme") || "dark";
+  setTheme(savedTheme);
+
+  // Add Kedah cuti ganti for any holiday landing on a Friday
+  applyCutiGanti();
+
+  // Mark Sundays before a Monday public holiday (needs cuti ganti applied first)
+  computeBridgeDays();
+
+  // Expand the cuti sekolah ranges into a per-day lookup
+  expandSchoolHolidays();
+
+  // Expand the KV semester breaks into a per-day lookup
+  expandKvBreaks();
+
+  // No KV data for this year: drop its legend entry rather than show an unused colour
+  if (KV_BREAKS.length === 0) {
+    const kvLegend = document.querySelector("#holiday-legend .legend-kv");
+    if (kvLegend) kvLegend.parentElement.remove();
+  }
+
+  // Load the inlined event data
+  loadEvents();
+
+  // Render the 12-month calendar
+  renderCalendar();
+
+  // Render the holiday list below the calendar
+  renderHolidayList();
+
+  // Attach Optimized Event Listeners (using Event Delegation where applicable)
+  setupEventListeners();
+}
+
+function setupEventListeners() {
+  // Controls
+  themeToggle.addEventListener("click", toggleTheme);
+
+  const copyBtn = document.getElementById("copy-bridge");
+  if (copyBtn) {
+    if (BRIDGE_LIST.length === 0) copyBtn.remove();
+    else copyBtn.addEventListener("click", copyBridgeList);
+  }
+
+  const longBtn = document.getElementById("copy-long");
+  if (longBtn) {
+    if (findLongBreaks().length === 0) longBtn.remove();
+    else longBtn.addEventListener("click", copyLongList);
+  }
+
+  // Event Delegation for the holiday list
+  const holidayContainer = document.getElementById("holiday-container");
+  if (holidayContainer) {
+    holidayContainer.addEventListener("click", (e) => {
+      const item = e.target.closest(".agenda-item");
+      if (item) {
+        const dateKey = item.getAttribute("data-date");
+        if (dateKey) highlightDate(dateKey);
+      }
+    });
+  }
+}
+
+// Event data, inlined so the file works offline and straight from disk.
+// Edit this object to change what the calendar shows.
+const EVENTS_DATA = {
+  // No events yet. Add them here, keyed by date ("YYYY-MM-DD"), for example:
+  //
+  // "2027-07-22": [
+  //   {
+  //     "title": "Kedah Digital Economy Briefing",
+  //     "time": "10:00",
+  //     "category": "Meeting",
+  //     "description": "Briefing on smart state initiative."
+  //   }
+  // ],
+  // "2027-08-31": [
+  //   { "title": "National Day parade", "category": "Important" }
+  // ]
+  //
+  // Only "title" is required.
+};
+
+function loadEvents() {
+  events = (EVENTS_DATA && typeof EVENTS_DATA === "object" && !Array.isArray(EVENTS_DATA))
+    ? EVENTS_DATA
+    : {};
+}
+
+// Theme Management
+function setTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("calendar_theme", theme);
+
+  const iconUse = themeToggle.querySelector("use");
+  if (iconUse) {
+    iconUse.setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
+  }
+}
+
+function toggleTheme() {
+  const currentTheme = document.documentElement.getAttribute("data-theme");
+  setTheme(currentTheme === "dark" ? "light" : "dark");
+}
+
+// Fast Helper: Format Date key as YYYY-MM-DD
+function formatDateKey(year, monthIndex, day) {
+  const mm = monthIndex < 9 ? `0${monthIndex + 1}` : `${monthIndex + 1}`;
+  const dd = day < 10 ? `0${day}` : `${day}`;
+  return `${year}-${mm}-${dd}`;
+}
+
+// Optimized Batched Calendar Rendering using DocumentFragment
+function renderCalendar() {
+  const fragment = document.createDocumentFragment();
+  const systemTodayStr = getSystemTodayString();
+
+  for (let m = 0; m < 12; m++) {
+    const monthCard = document.createElement("div");
+    monthCard.className = "month-card";
+    monthCard.setAttribute("data-month", m);
+
+    // Count events in this month
+    let monthEventsCount = 0;
+    const daysInMonth = new Date(YEAR, m + 1, 0).getDate();
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateKey = formatDateKey(YEAR, m, d);
+      if (events[dateKey] && events[dateKey].length > 0) {
+        monthEventsCount += events[dateKey].length;
+      }
+    }
+
+    // Month Header
+    const headerDiv = document.createElement("div");
+    headerDiv.className = "month-header";
+    headerDiv.innerHTML = `
+      <h2 class="month-name">${MONTH_NAMES[m]}</h2>
+      ${monthEventsCount > 0 ? `<span class="month-notes-count">${monthEventsCount} event${monthEventsCount > 1 ? 's' : ''}</span>` : ''}
+    `;
+    monthCard.appendChild(headerDiv);
+
+    // Weekday Labels
+    const weekdaysDiv = document.createElement("div");
+    weekdaysDiv.className = "weekdays-grid";
+    WEEKDAY_NAMES.forEach((dayName, index) => {
+      const label = document.createElement("div");
+      label.className = "weekday-label" + (index === 5 || index === 6 ? " weekend" : "");
+      label.textContent = dayName;
+      weekdaysDiv.appendChild(label);
+    });
+    monthCard.appendChild(weekdaysDiv);
+
+    // Days Grid
+    const daysDiv = document.createElement("div");
+    daysDiv.className = "days-grid";
+
+    // Starting offset blanks
+    const firstDayOfWeek = new Date(YEAR, m, 1).getDay();
+    for (let b = 0; b < firstDayOfWeek; b++) {
+      const blank = document.createElement("div");
+      blank.className = "day-cell empty-cell";
+      daysDiv.appendChild(blank);
+    }
+
+    // Day Cells Generation
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateKey = formatDateKey(YEAR, m, d);
+      const weekdayOfDate = (firstDayOfWeek + d - 1) % 7;
+
+      const dayCell = document.createElement("div");
+      let cellClasses = "day-cell";
+
+      // Kedah Weekend: Friday (5) & Saturday (6)
+      if (weekdayOfDate === 5 || weekdayOfDate === 6) cellClasses += " weekend";
+      if (dateKey === systemTodayStr) cellClasses += " today";
+      else if (dateKey < systemTodayStr) cellClasses += " past";
+      if (events[dateKey] && events[dateKey].length > 0) cellClasses += " has-event";
+
+      if (SCHOOL_DAYS[dateKey]) cellClasses += " school-holiday";
+      if (KV_DAYS[dateKey]) cellClasses += " kv-break";
+
+      if (BRIDGE_DAYS[dateKey]) cellClasses += " bridge-day";
+
+      const tip = [HOLIDAYS[dateKey], BRIDGE_DAYS[dateKey], SCHOOL_DAYS[dateKey], KV_DAYS[dateKey]].filter(Boolean).join(" · ");
+      if (HOLIDAYS[dateKey]) cellClasses += " has-holiday";
+      const isGanti = isCutiGanti(HOLIDAYS[dateKey]);
+      if (isGanti) cellClasses += " cuti-ganti";
+      if (tip) dayCell.setAttribute("title", tip);
+
+      dayCell.className = cellClasses;
+
+      const num = document.createElement("span");
+      num.className = "day-num";
+      num.textContent = d;
+      dayCell.appendChild(num);
+
+      // Public holidays are named on their day. School and KV breaks are named on the
+      // first day of the range (or the 1st of the month, if a range spills over).
+      const labels = [];
+      if (isGanti) {
+        // Tag first, then the holiday it replaces: [CUTI GANTI] / Thaipusam
+        labels.push(["ganti", "Cuti Ganti"]);
+        labels.push(["public", shortHolidayName(HOLIDAYS[dateKey].replace(GANTI_SUFFIX, ""))]);
+      } else if (HOLIDAYS[dateKey]) {
+        labels.push(["public", shortHolidayName(HOLIDAYS[dateKey])]);
+      }
+      if (BRIDGE_DAYS[dateKey]) {
+        labels.push(["bridge", "Ambil Cuti"]);
+      }
+      if (SCHOOL_DAYS[dateKey] && (d === 1 || SCHOOL_DAYS[formatDateKey(YEAR, m, d - 1)] !== SCHOOL_DAYS[dateKey])) {
+        labels.push(["school", shortHolidayName(SCHOOL_DAYS[dateKey])]);
+      }
+      if (KV_DAYS[dateKey] && (d === 1 || KV_DAYS[formatDateKey(YEAR, m, d - 1)] !== KV_DAYS[dateKey])) {
+        labels.push(["kv", shortHolidayName(KV_DAYS[dateKey])]);
+      }
+      labels.forEach(([kind, text]) => {
+        const label = document.createElement("span");
+        if (kind === "ganti") {
+          // "Cuti " is dropped at phone width so the tag fits the cell
+          label.className = "ganti-tag";
+          label.innerHTML = '<span class="ganti-word">Cuti </span>Ganti';
+        } else {
+          label.className = `day-label label-${kind}`;
+          label.textContent = text;
+        }
+        dayCell.appendChild(label);
+      });
+      dayCell.setAttribute("data-date", dateKey);
+
+      daysDiv.appendChild(dayCell);
+    }
+
+    // Fill remaining blanks to 42 cells total for consistent monthly grid heights
+    const totalCells = firstDayOfWeek + daysInMonth;
+    const remainderCells = 42 - totalCells;
+    for (let r = 0; r < remainderCells; r++) {
+      const blank = document.createElement("div");
+      blank.className = "day-cell empty-cell";
+      daysDiv.appendChild(blank);
+    }
+
+    monthCard.appendChild(daysDiv);
+    fragment.appendChild(monthCard);
+  }
+
+  // Single-pass DOM replacement to eliminate layout thrashing
+  yearGridContainer.innerHTML = "";
+  yearGridContainer.appendChild(fragment);
+}
+
+// Shorter form for the day cell; the full name stays in the tooltip and the list below.
+//   "Hari Thaipusam"                -> "Thaipusam"
+//   "Hari Raya Qurban (Hari Kedua)" -> "Raya Qurban (2)"
+//   "Hari Keputeraan Sultan Kedah"  -> "Keputeraan Sultan Kedah"
+//   "Awal Muharram (Maal Hijrah)"   -> "Awal Muharram"
+//   "Cuti Perayaan Hari Raya Aidiladha" -> "Cuti Raya Aidiladha"
+// "Hari" is kept where the name needs it: Hari Kebangsaan, Hari Malaysia, Hari Pekerja.
+function shortHolidayName(name) {
+  return name
+    .replace(/\s*\(Hari Kedua\)/, " (2)")
+    .replace(/\s*\(Cuti Ganti\)/, " · Cuti Ganti")
+    .replace(/\s*\((?!2\))[^)]*\)/g, "")
+    .replace(/^Cuti Perayaan\s+/, "Cuti ")
+    .replace(/\bHari (Thaipusam|Wesak|Deepavali|Krismas|Raya|Keputeraan)\b/g, "$1")
+    .trim();
+}
+
+// ---- "Salin Ambil Cuti": WhatsApp-ready list on the clipboard ----
+const HARI_MS = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+const HARI_MS_SHORT = ["Ahd", "Isn", "Sel", "Rab", "Kha", "Jum", "Sab"];
+const BULAN_MS = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
+
+function keyToDate(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+function dateToKey(dt) {
+  return formatDateKey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+}
+
+// A day you would not be working: Kedah weekend (Fri/Sat) or a public holiday / cuti ganti
+function isOffDay(dt) {
+  const wd = dt.getDay();
+  return wd === FRIDAY || wd === SATURDAY || !!HOLIDAYS[dateToKey(dt)];
+}
+
+// The full run of consecutive days off once the leave day(s) are taken
+function bridgeSpan(leaveKeys) {
+  const keys = leaveKeys.slice().sort();
+  const off = dt => isOffDay(dt) || keys.indexOf(dateToKey(dt)) !== -1;
+  const start = keyToDate(keys[0]);
+  const end = keyToDate(keys[keys.length - 1]);
+  for (let g = 0; g < 14; g++) {
+    const prev = new Date(start); prev.setDate(prev.getDate() - 1);
+    if (!off(prev)) break;
+    start.setTime(prev.getTime());
+  }
+  for (let g = 0; g < 14; g++) {
+    const next = new Date(end); next.setDate(next.getDate() + 1);
+    if (!off(next)) break;
+    end.setTime(next.getTime());
+  }
+  const days = Math.round((end - start) / 86400000) + 1;
+  return { start, end, days };
+}
+
+function buildBridgeText() {
+  const items = BRIDGE_LIST.slice().sort((a, b) => (a.leaveKeys[0] < b.leaveKeys[0] ? -1 : 1));
+  const fmt = dt => `${HARI_MS_SHORT[dt.getDay()]} ${dt.getDate()} ${BULAN_MS[dt.getMonth()]}`;
+  const lines = [
+    `*Cadangan Ambil Cuti ${YEAR} (Kedah)*`,
+    `_Ambil 1 atau 2 hari cuti, dapat rehat panjang_`,
+    ""
+  ];
+  items.forEach((item, i) => {
+    const leaves = item.leaveKeys.map(keyToDate);
+    const hol = keyToDate(item.holidayKey);
+    const span = item.span;
+    const first = leaves[0];
+    const last = leaves[leaves.length - 1];
+    let when;
+    if (leaves.length === 1) {
+      when = `${HARI_MS[first.getDay()]}, ${first.getDate()} ${BULAN_MS[first.getMonth()]} ${YEAR}`;
+    } else {
+      const days = `${HARI_MS[first.getDay()]} & ${HARI_MS[last.getDay()]}`;
+      const dates = first.getMonth() === last.getMonth()
+        ? `${first.getDate()}–${last.getDate()} ${BULAN_MS[last.getMonth()]}`
+        : `${first.getDate()} ${BULAN_MS[first.getMonth()]} – ${last.getDate()} ${BULAN_MS[last.getMonth()]}`;
+      when = `${days}, ${dates} ${YEAR}`;
+    }
+    lines.push(`${i + 1}. *${when}*: ambil cuti ${leaves.length} hari`);
+    lines.push(`   ${shortHolidayName(item.holiday).replace(/\s*\(2\)$/, "")} (${HARI_MS[hol.getDay()]}, ${hol.getDate()} ${BULAN_MS[hol.getMonth()]})`);
+    lines.push(`   Rehat ${fmt(span.start)} – ${fmt(span.end)} = *${span.days} hari*`);
+    lines.push("");
+  });
+  lines.push(`_Hujung minggu Kedah: Jumaat & Sabtu_`);
+  return lines.join("\n");
+}
+
+function copyBridgeList() {
+  copyToClipboard(buildBridgeText(), "copy-bridge", "Salin Ambil Cuti",
+    `Disalin! ${BRIDGE_LIST.length} cadangan, tampal di WhatsApp`);
+}
+
+function copyLongList() {
+  copyToClipboard(buildLongText(), "copy-long", "Salin Cuti Panjang",
+    `Disalin! ${findLongBreaks().length} cuti panjang, tampal di WhatsApp`);
+}
+
+// ---- "Salin Cuti Panjang": breaks of 3+ days with NO leave needed ----
+// A break is a run of consecutive off days (Kedah weekend Fri/Sat, public holidays,
+// cuti ganti) that contains at least one public holiday.
+const LONG_BREAK_MIN_DAYS = 3;
+
+function findLongBreaks() {
+  const breaks = [];
+  const cursor = new Date(YEAR, 0, 1);
+  let run = null;
+  const close = () => {
+    if (run && run.days >= LONG_BREAK_MIN_DAYS && run.holidays.length > 0) breaks.push(run);
+    run = null;
+  };
+  while (cursor.getFullYear() === YEAR) {
+    if (isOffDay(cursor)) {
+      if (!run) run = { start: new Date(cursor), end: null, days: 0, holidays: [] };
+      run.end = new Date(cursor);
+      run.days++;
+      const key = dateToKey(cursor);
+      if (HOLIDAYS[key]) run.holidays.push(key);
+    } else {
+      close();
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  close();
+  return breaks;
+}
+
+// "Hari Raya Puasa (Aidilfitri)" + "Hari Raya Puasa (Hari Kedua)" -> "Hari Raya Puasa";
+// a cuti ganti is noted against the holiday it replaces.
+function longBreakNames(holidayKeys) {
+  const names = [];
+  holidayKeys.forEach(key => {
+    const full = HOLIDAYS[key];
+    const ganti = isCutiGanti(full);
+    const base = shortHolidayName(full.replace(GANTI_SUFFIX, "")).replace(/\s*\(2\)$/, "");
+    const label = ganti ? `${base} (cuti ganti)` : base;
+    if (ganti && names.indexOf(base) !== -1) {
+      names[names.indexOf(base)] = `${base} + cuti ganti`;
+    } else if (names.indexOf(base) === -1 && names.indexOf(label) === -1) {
+      names.push(label);
+    }
+  });
+  return names;
+}
+
+function buildLongText() {
+  const fmt = dt => `${HARI_MS_SHORT[dt.getDay()]} ${dt.getDate()} ${BULAN_MS[dt.getMonth()]}`;
+  const breaks = findLongBreaks();
+  const lines = [
+    `*Cuti Panjang ${YEAR} (Kedah)*`,
+    `_${LONG_BREAK_MIN_DAYS} hari atau lebih berturut-turut, tanpa perlu ambil cuti_`,
+    ""
+  ];
+  breaks.forEach((b, i) => {
+    lines.push(`${i + 1}. *${fmt(b.start)} – ${fmt(b.end)}* = *${b.days} hari*`);
+    lines.push(`   ${longBreakNames(b.holidays).join(", ")}`);
+    lines.push("");
+  });
+  const total = breaks.reduce((sum, b) => sum + b.days, 0);
+  lines.push(`Jumlah: ${breaks.length} cuti panjang, ${total} hari`);
+  lines.push(`_Hujung minggu Kedah: Jumaat & Sabtu_`);
+  return lines.join("\n");
+}
+
+// Copy text, then flash the button green and show a toast
+function copyToClipboard(text, buttonId, idleLabel, successMessage) {
+  const done = ok => {
+    showToast(ok ? successMessage : "Gagal menyalin. Cuba lagi");
+    const btn = document.getElementById(buttonId);
+    if (ok && btn) {
+      btn.classList.add("copied");
+      btn.querySelector(".copy-bridge-text").textContent = "Disalin!";
+      setTimeout(() => {
+        btn.classList.remove("copied");
+        btn.querySelector(".copy-bridge-text").textContent = idleLabel;
+      }, 2000);
+    }
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => done(true), () => done(legacyCopy(text)));
+  } else {
+    done(legacyCopy(text));
+  }
+}
+
+// Fallback for browsers / file:// pages where the async Clipboard API is unavailable
+function legacyCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "-1000px";
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+let toastTimer = null;
+function showToast(message) {
+  let toast = document.getElementById("toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "toast";
+    toast.className = "toast";
+    toast.setAttribute("role", "status");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+function getSystemTodayString() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// Jump directly to today's date
+// Scroll a date into view on the calendar and pulse it briefly
+function highlightDate(dateKey) {
+  const dayElement = document.querySelector(`[data-date="${dateKey}"]`);
+  if (!dayElement) return;
+  dayElement.scrollIntoView({ behavior: "smooth", block: "center" });
+  dayElement.classList.add("today-flash");
+  setTimeout(() => dayElement.classList.remove("today-flash"), 1200);
+}
+
+
+// Holiday & cuti list, grouped by month. With no popup, this is where every
+// marker on the calendar above is named.
+function renderHolidayList() {
+  const container = document.getElementById("holiday-container");
+  if (!container) return;
+
+  const byMonth = Array.from({ length: 12 }, () => []);
+
+  // Public holidays: one entry per date
+  Object.keys(HOLIDAYS).forEach(dateKey => {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    if (y !== YEAR) return;
+    const kind = isCutiGanti(HOLIDAYS[dateKey]) ? "ganti" : "public";
+    byMonth[m - 1].push({ day: d, sort: d, kind, name: HOLIDAYS[dateKey], dateKey });
+  });
+
+  // Suggested leave days (Sunday before a Monday holiday)
+  Object.keys(BRIDGE_DAYS).forEach(dateKey => {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    if (y !== YEAR) return;
+    byMonth[m - 1].push({ day: d, sort: d, kind: "bridge", name: BRIDGE_DAYS[dateKey], dateKey });
+  });
+
+  // Cuti sekolah and cuti semester KV: one entry per range, filed under its start month
+  const addRanges = (ranges, kind) => {
+    ranges.forEach(range => {
+      const [y, m, d] = range.start.split("-").map(Number);
+      if (y !== YEAR) return;
+      byMonth[m - 1].push({
+        day: d,
+        sort: d,
+        kind: kind,
+        name: range.name,
+        dateKey: range.start,
+        range: formatRangeLabel(range.start, range.end),
+        single: range.start === range.end
+      });
+    });
+  };
+  addRanges(SCHOOL_HOLIDAYS, "school");
+  addRanges(KV_BREAKS, "kv");
+
+  const fragment = document.createDocumentFragment();
+
+  byMonth.forEach((entries, monthIdx) => {
+    if (entries.length === 0) return;
+    entries.sort((a, b) => a.sort - b.sort);
+
+    const block = document.createElement("div");
+    block.className = "agenda-month";
+
+    const items = entries.map(item => {
+      const weekday = new Date(YEAR, monthIdx, item.day).toLocaleDateString('en-US', { weekday: 'short' });
+      const label = (item.range && !item.single)
+        ? item.range
+        : `${String(item.day).padStart(2, '0')} ${weekday}`;
+      return `
+        <li class="agenda-item holiday-item" data-kind="${item.kind}" data-date="${item.dateKey}" title="${escapeHTML(item.name)}">
+          <span class="agenda-bullet bullet-${item.kind}"></span>
+          <span class="agenda-date ${item.range && !item.single ? 'is-range' : ''}">${escapeHTML(label)}</span>
+          <div class="agenda-detail">
+            <span class="agenda-title">${escapeHTML(item.name)}</span>
+          </div>
+        </li>
+      `;
+    }).join("");
+
+    block.innerHTML = `
+      <h3 class="agenda-month-name">
+        ${MONTH_NAMES[monthIdx]}
+        <span class="agenda-month-count">${entries.length === 1 ? '1 entry' : entries.length + ' entries'}</span>
+      </h3>
+      <ul class="agenda-list">${items}</ul>
+    `;
+    fragment.appendChild(block);
+  });
+
+  container.innerHTML = "";
+  container.appendChild(fragment);
+}
+
+// "20 Mar – 28 Mar" for a multi-day range
+function formatRangeLabel(startKey, endKey) {
+  const fmt = key => {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+  };
+  return `${fmt(startKey)} – ${fmt(endKey)}`;
+}
+
+// Helpers & Utilities
+function escapeHTML(str) {
+  return String(str).replace(/[&<>'"]/g,
+    tag => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      "'": '&#39;',
+      '"': '&quot;'
+    }[tag] || tag)
+  );
+}
+
+// Run init on DOMContentLoaded
+if (document.readyState === "loading") {
+  window.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
+  </script>
+</body>
+</html>
